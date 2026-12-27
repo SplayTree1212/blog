@@ -1,0 +1,62 @@
+{{- $posts := where site.RegularPages "Section" "posts" -}}
+{{- $postCount := len $posts -}}
+{{- $categories := slice -}}
+{{- with site.Taxonomies.categories -}}{{- $categories = .ByCount -}}{{- end -}}
+{{- $tags := slice -}}
+{{- with site.Taxonomies.tags -}}{{- $tags = .ByCount -}}{{- end -}}
+{{- $catTotal := len $categories -}}
+{{- $tagTotal := len $tags -}}
+{{- $days := 0 -}}
+{{- with site.Params.startDate -}}
+  {{- $start := time.AsTime . -}}
+  {{- $days = add (div (sub now.Unix $start.Unix) 86400) 1 -}}
+{{- end -}}
+{{- $latest := false -}}
+{{- if $posts -}}{{- $latest = index (sort $posts "Date" "desc") 0 -}}{{- end -}}
+<aside class="home-sidebar" aria-label="侧边栏">
+  {{- if $categories }}
+  <section class="side-block">
+    <h2 class="side-title">分类</h2>
+    <ul class="side-cats">
+      {{- range $categories }}
+      <li><a href="{{ .Page.RelPermalink }}"><span>{{ .Page.LinkTitle }}</span><span class="side-count">{{ .Count }}</span></a></li>
+      {{- end }}
+    </ul>
+  </section>
+  {{- end }}
+  <section class="side-block">
+    <div class="side-head">
+      <h2 class="side-title">标签</h2>
+      <a class="side-more" href="{{ "tags/" | relLangURL }}">全部 {{ $tagTotal }}</a>
+    </div>
+    {{- with $tags }}
+    <div class="side-tags">
+      {{- range first 12 . }}
+      <a href="{{ .Page.RelPermalink }}">#{{ .Page.LinkTitle }}<span class="side-tag-count">{{ .Count }}</span></a>
+      {{- end }}
+    </div>
+    {{- else }}
+    <p class="side-empty">暂无标签</p>
+    {{- end }}
+  </section>
+  <section class="side-block">
+    <h2 class="side-title">统计</h2>
+    <dl class="side-stats">
+      <div><dt>文章</dt><dd>{{ $postCount }} 篇</dd></div>
+      <div><dt>分类</dt><dd>{{ $catTotal }} 个</dd></div>
+      <div><dt>标签</dt><dd>{{ $tagTotal }} 个</dd></div>
+      {{- if gt $days 0 }}<div><dt>已运行</dt><dd>{{ $days }} 天</dd></div>{{- end }}
+      {{- with $latest }}<div><dt>最近更新</dt><dd>{{ .Date.Format "2006-01-02" }}</dd></div>{{- end }}
+    </dl>
+  </section>
+  <section class="side-block side-about">
+    <h2 class="side-title">关于</h2>
+    <p class="side-tagline">未来怎么样，只有未来知道</p>
+    <div class="side-links">
+      <a href="{{ "about/" | relLangURL }}">关于</a>
+      <a href="{{ "links/" | relLangURL }}">友链</a>
+      <a href="{{ "index.xml" | relLangURL }}">RSS</a>
+      <a href="https://github.com/SplayTree1212" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </div>
+  </section>
+</aside>
