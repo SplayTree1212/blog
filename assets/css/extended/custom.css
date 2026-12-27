@@ -716,7 +716,7 @@ details.toc {
 
 .site-search {
     position: relative;
-    width: min(100%, 560px);
+    width: 100%;
 }
 
 .site-search__field {

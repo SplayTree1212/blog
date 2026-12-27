@@ -36,6 +36,7 @@ layouts/
   _shortcodes/friend-links.html  友链卡片短代码
 assets/
   js/inline-search.js 顶部搜索逻辑（读取 index.json）
+  js/site-stats.js    侧栏累计阅读（读取 GoatCounter 公共计数接口）
   css/extended/custom.css  现代极简风格与两栏布局样式
 hugo.yaml             站点、主题、菜单与友链配置
 archetypes/           新建文章、页面的模板
@@ -149,6 +150,8 @@ git submodule update --init --recursive
 ## 访问统计（GoatCounter）
 
 已启用。`hugo.yaml` 中 `params.goatcounter.code` 为 `splaytree1212`，统计后台：https://splaytree1212.goatcounter.com 。脚本位于 `layouts/_partials/extend_head.html`，只在生产构建中输出，本地 `hugo server` 不触发统计。如需更换站点，在 GoatCounter 注册新站点并修改该 `code` 即可。
+
+右侧栏的“累计阅读”由 `assets/js/site-stats.js` 从 `https://splaytree1212.goatcounter.com/counter/TOTAL.json`（GoatCounter 的全站累计访客计数）异步读取。它需要 GoatCounter 设置中的 “Allow adding visitor counts on your website” 处于开启状态（已开启）；该接口最多缓存约 4 小时，所以数字不会实时变化。接口不可用时显示 “—”。
 
 ## 更新主题
 
