@@ -36,8 +36,8 @@ layouts/
   _shortcodes/friend-links.html  友链卡片短代码
 assets/
   js/inline-search.js 顶部搜索逻辑（读取 index.json）
-  js/site-stats.js    侧栏累计阅读（读取 GoatCounter 公共计数接口）
   css/extended/custom.css  现代极简风格与两栏布局样式
+data/goatcounter.json  累计阅读的最近构建快照（工作流自动刷新）
 hugo.yaml             站点、主题、菜单与友链配置
 archetypes/           新建文章、页面的模板
 .github/workflows/deploy.yml  构建并部署到 GitHub Pages
@@ -135,7 +135,7 @@ git submodule update --init --recursive
 
 ## 部署
 
-推送到 `main` 会触发 `.github/workflows/deploy.yml`：下载固定版本 Hugo → 构建 → 通过 GitHub Pages 官方动作上传并部署。仓库 Settings → Pages → Source 已设置为 GitHub Actions。站点地址为 https://splaytree1212.github.io/blog/ 。
+推送到 `main`、手动运行或定时任务（每 6 小时）会触发 `.github/workflows/deploy.yml`：下载固定版本 Hugo → 拉取 GoatCounter 累计阅读数写入 `data/goatcounter.json` → 构建 → 通过 GitHub Pages 官方动作上传并部署。仓库 Settings → Pages → Source 已设置为 GitHub Actions。站点地址为 https://splaytree1212.github.io/blog/ 。
 
 工作流使用 `actions/checkout@v7`、`actions/configure-pages@v6`、`actions/upload-pages-artifact@v5`、`actions/deploy-pages@v5`，并用 `submodules: recursive` 拉取 PaperMod。升级 Hugo 只需修改工作流中的 `HUGO_VERSION`。
 
@@ -151,7 +151,7 @@ git submodule update --init --recursive
 
 已启用。`hugo.yaml` 中 `params.goatcounter.code` 为 `splaytree1212`，统计后台：https://splaytree1212.goatcounter.com 。脚本位于 `layouts/_partials/extend_head.html`，只在生产构建中输出，本地 `hugo server` 不触发统计。如需更换站点，在 GoatCounter 注册新站点并修改该 `code` 即可。
 
-右侧栏的“累计阅读”由 `assets/js/site-stats.js` 从 `https://splaytree1212.goatcounter.com/counter/TOTAL.json`（GoatCounter 的全站累计访客计数）异步读取。它需要 GoatCounter 设置中的 “Allow adding visitor counts on your website” 处于开启状态（已开启）；该接口最多缓存约 4 小时，所以数字不会实时变化。接口不可用时显示 “—”。
+右侧栏的“累计阅读”在 GitHub Actions 构建时从 `https://splaytree1212.goatcounter.com/counter/TOTAL.json`（GoatCounter 的全站累计计数）获取，写入 `data/goatcounter.json` 后随页面一起发布，不依赖访客浏览器访问 GoatCounter。工作流每 6 小时自动运行一次刷新数字，推送新内容时也会刷新；GoatCounter 该接口最多缓存约 4 小时。拉取失败时沿用仓库中上一次的值（所以本地没有网络也能看到最近一次的数字）。该功能需要 GoatCounter 设置中的 “Allow adding visitor counts on your website” 处于开启状态（已开启）。被广告拦截器或隐私扩展拦掉 GoatCounter 的访客，其访问可能不计入统计。
 
 ## 更新主题
 

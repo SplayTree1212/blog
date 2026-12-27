@@ -1115,6 +1115,12 @@ details.toc {
         border-top: 1px solid var(--border);
     }
 
+    /* 首页文章列表最后一项已有底边线，移动端不再重复画侧栏顶线 */
+    .home-posts + .home-sidebar {
+        padding-top: 0;
+        border-top: 0;
+    }
+
     .side-about {
         grid-column: 1 / -1;
     }
