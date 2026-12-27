@@ -1,0 +1,183 @@
+# AGENTS.md
+
+本文件写给以后接手本仓库的 Agent。开始前先读 [README.md](README.md) 和本文件；若文档与代码、工作流或用户最新要求冲突，以实际代码和用户最新要求为准，并同步修正文档。
+
+## 项目概览
+
+- 站点：SplayTree1212 的个人博客，内容全部为简体中文。
+- 仓库：https://github.com/SplayTree1212/blog （公开）。线上地址：https://splaytree1212.github.io/blog/ 。
+- GitHub Pages 项目站点，没有自定义域名，全站都位于 `/blog/` 子路径下。
+- 生成器：Hugo extended `0.173.1`。主题：PaperMod，Git 子模块固定在 `2ede2cd`，要求 Hugo 不低于 `0.158.0`。
+- 推送 `main` 后由 GitHub Actions 构建并部署到 GitHub Pages，通常 1 到 2 分钟生效。
+- 现有功能：全站搜索、分类、标签、归档、RSS、亮暗主题、giscus 评论、GoatCounter 访问统计、GitHub Issue 自动发布文章。
+
+## 与用户的协作约定
+
+- 回答、进度和文档使用简体中文；代码、命令、日志与报错保持原文。界面、文档、回复中都不要使用 emoji。
+- 尽量不使用 PowerShell；如果确实必须使用，先征求用户同意。优先使用文件读写工具和直接调用 git。
+- 不确定的事先问用户。需要下载超过 10 MB 的文件时交给用户处理。权限不足时说明情况并申请，不要绕过权限或扩大沙箱权限。
+- 谨慎对待数据操作：不要重写 git 历史、不要 force push、不要删除未确认的内容。仓库是公开的，不要提交密钥、令牌、邮箱、本机代理或私有配置。
+- 用户会直接通过 GitHub 网页修改文件，也会通过 Issue 发布文章。推送前必须先 `git fetch origin` 并检查 `HEAD..origin/main`；如果有远程新提交，先 rebase、重新验证再推送，绝不能覆盖用户改动。
+- 设计原则：易用、简洁、现代；复杂功能要考虑性能，避免不必要的阻塞请求和大体积资源。
+- 完成改动后同步更新 `README.md`；如果影响了后续 Agent 的协作方式，也同步更新本文件。
+
+## 目录与主要文件
+
+| 路径 | 职责 |
+| --- | --- |
+| `hugo.yaml` | 站点、语言、分页、搜索、菜单、友链、评论、统计等配置。顶栏菜单故意为空。 |
+| `content/posts/` | 文章目录；`hello.md` 是现有文章，`_index.md` 是文章列表页。 |
+| `content/about.md`、`content/archives.md`、`content/links.md` | 关于、归档、友链页面。友链页只放短代码。 |
+| `content/tags/_index.md`、`content/categories/_index.md` | 标签页与分类页的标题。 |
+| `layouts/baseof.html` | 站点骨架：页头、顶部搜索、两栏网格、右侧栏、页脚。 |
+| `layouts/home.html` | 首页文章列表与分页。 |
+| `layouts/_partials/site_search.html` | 顶部搜索框模板。 |
+| `layouts/_partials/home_sidebar.html` | 全站右侧栏：分类、按使用频率排序的前 10 个标签、统计、关于与入口链接。 |
+| `layouts/_partials/comments.html` | giscus 评论区，以及跟随主题切换的脚本。 |
+| `layouts/_partials/extend_head.html` | 生产环境的 GoatCounter 统计脚本。 |
+| `layouts/_shortcodes/friend-links.html` | 友链卡片短代码。 |
+| `assets/css/extended/custom.css` | 所有视觉定制：亮暗变量、搜索框、两栏布局、侧边栏、文章列表与响应式样式。 |
+| `assets/js/inline-search.js` | 顶部即时搜索逻辑，无第三方依赖。 |
+| `data/goatcounter.json` | 累计阅读的仓库内快照，作为构建时拉取失败的回退值。 |
+| `scripts/issue_to_post.py` | 把 Issue 转成 Markdown 文章文件或更新已有文章。 |
+| `.github/workflows/deploy.yml` | 构建、拉取累计阅读并部署 GitHub Pages。 |
+| `.github/workflows/publish-issue.yml` | Issue 带“发布”标签后自动发布或更新文章。 |
+| `archetypes/` | 新建文章与页面的模板。 |
+| `themes/PaperMod/` | 主题子模块，不要直接修改。 |
+
+补充：
+
+- `public/`、`resources/`、`.tools/` 均被 git 忽略。`public/` 是构建产物，不要手改或提交；`.tools/` 是本机工具目录。
+- 模板优先用站点级覆盖（`layouts/` 下与主题同路径的文件），样式只用 `custom.css`，避免升级主题时冲突。
+
+## 已确定的设计要求（不要擅自回退）
+
+- **视觉**：现代极简，默认自动亮暗主题；颜色、圆角、字体等设计变量集中在 `assets/css/extended/custom.css` 顶部。
+- **顶栏菜单故意为空**：页头只保留站点名、主题切换和搜索框。不要重新加回“归档、友链、关于”或“标签”等菜单，这些是用户明确要求删除的。页面入口放在右侧栏：分类、标签“全部”、关于、友链、RSS、GitHub；归档页仍可直接访问 `/archives/`。
+- **搜索**：搜索框在页头下方，桌面宽度与内容区一致（1080px）；输入即搜，结果在下拉框中显示，不跳独立搜索页。快捷键 `/` 聚焦，方向键选择，Enter 打开，Esc 或点击外部关闭。旧 `content/search.md` 与 `/search/` 页面已删除，不要恢复。
+- **两栏布局**：全站左侧是页面内容，右侧栏由 `home_sidebar.html` 渲染，依次是分类、前 10 个标签、统计、关于与入口链接。首页文章列表在 `layouts/home.html`。
+- **累计阅读**：必须是构建时写入页面的静态数字，读取 `hugo.Data.goatcounter.total`。部署工作流在每次构建时（含每 6 小时定时任务）拉取数字并写入本次构建工作目录的 `data/goatcounter.json`，失败时沿用仓库里的旧快照。不要改回浏览器端异步请求 GoatCounter；用户浏览器装有广告拦截扩展，之前的客户端请求被拦截，页面只显示“—”。
+- **首页**：没有 hero（`homeInfoParams` 已删除），直接显示文章列表和分页；首页文章列表无卡片、采用带底边线的简洁列表样式。
+- **移动端**：`max-width: 960px` 以下为单栏，侧栏排在文章内容之后，页面不能横向溢出。首页最后一条文章的底边线与右侧栏顶边线只能保留一条，已有 `.home-posts + .home-sidebar` 的移动端规则，改样式时不要弄回双线。
+- **页脚**：文字固定为 `Co-created with DeepSeek`，由 `params.footer.text` 配置，保留。
+- **友链**：数据在 `hugo.yaml` 的 `params.friendLinks`，卡片由 `friend-links.html` 短代码渲染；`content/links.md` 只保留短代码，不要恢复引导语或写死卡片。
+- **评论**：使用 giscus，且跟随站点亮暗主题切换。`hugo.yaml` 的 `params.giscus` 已填入仓库 ID 与分类 ID；不要改成其他评论系统。
+- **统计**：GoatCounter 脚本只在生产构建且配置了 `params.goatcounter.code` 时输出。
+- **语言与风格**：界面文案和内容全部为简体中文，`enableEmoji: false`，任何 UI 都不使用 emoji。
+
+## 写文章
+
+### 方式一：Issue 发布（推荐，手机和网页都能用）
+
+1. 在 GitHub 新建 Issue（网页或 GitHub App 均可），标题写文章标题，正文写 Markdown。
+2. 在右侧 Labels 中加上“发布”标签；GitHub 网页上选好标签后需要点一下页面空白处收起菜单，标签才会保存。也可以先创建 Issue，之后再补标签。
+3. 提交后，`.github/workflows/publish-issue.yml` 会自动生成或更新文章、提交推送到 `main`，并显式触发部署工作流。
+4. 首次发布时，工作流会在 Issue 中评论文章链接并关闭 Issue；通常 1 到 2 分钟文章上线。
+
+Issue 正文最上方（与正文用空行隔开）可以选填以下头部行，不写就使用默认值：
+
+```text
+slug: my-post
+tags: 随笔, 技术
+categories: 博客
+summary: 列表和搜索里显示的一句话摘要
+```
+
+- 文件始终是 `content/posts/issue-<Issue 编号>.md`。`slug` 控制文章链接，只允许小写字母、数字和连字符；默认链接是 `/posts/issue-<Issue 编号>/`。
+- `tags` 支持英文逗号、中文逗号或顿号分隔，默认没有标签；`categories` 默认是“博客”；`summary` 默认取正文纯文本前 80 个字并加省略号。
+- 发布日期由工作流在首次发布时自动取当前时间，时区为 `+08:00`，写入 front matter，不要手写。之后编辑已发布的 Issue，会更新标题和正文，但保留第一次发布的 `date`。
+- 只处理 Issue 作者为 `SplayTree1212` 或 `antong1212`，且带有“发布”标签的 Issue。其他账号的 Issue 不会被发布。
+- 仅改标签不会改动文章；标题或正文没有实际变化时不会产生提交。编辑关闭的 Issue 也会触发同步。
+- 仓库是公开的，Issue 在发布前也公开可见，不要把 Issue 当私密草稿箱。
+- 触发事件是 `issues` 的 `opened`、`labeled`、`edited`。用仓库自带的 `GITHUB_TOKEN` 推送不会触发其他工作流，因此脚本在检测到改动后会执行 `gh workflow run deploy.yml --ref main`，不要删掉这一步。
+- 工作流使用 Python 3 和标准库，无需额外安装依赖。
+
+### 方式二：直接编辑 Markdown（备用）
+
+在 `content/posts/` 下新增或编辑 `.md` 文件，front matter 示例：
+
+```markdown
+---
+title: "文章标题"
+date: 2026-12-27T20:00:00+08:00
+draft: false
+summary: "列表和搜索结果显示的一句话摘要"
+tags: ["随笔"]
+categories: ["博客"]
+---
+
+正文……
+```
+
+- `draft: false` 才会发布。`date` 使用带时区的东八区时间；`buildFuture: false` 已开启，日期晚于构建时间的文章或页面不会被生成，预览时也看不到。
+- 文件名会成为默认 URL 的一部分；文章上线后尽量不要改文件名，giscus 评论按 pathname 匹配，改名会让已有评论不再显示。
+- 正文中可以用 `<!--more-->` 控制摘要截断位置。搜索索引由首页的 `index.json` 生成，默认收录每篇前 5000 个字符；`searchHidden: true` 的页面不会进入搜索索引。
+- 新建文章也可以使用 `hugo new content posts/<文件名>.md`，会套用 `archetypes/posts.md`，默认是草稿。
+
+## 发布、部署与数据
+
+### 部署工作流
+
+`.github/workflows/deploy.yml` 在以下情况运行：推送到 `main`、手动 `workflow_dispatch`、每 6 小时的定时任务（cron `0 */6 * * *`）。流程为：安装 Hugo extended `0.173.1` → 递归检出含 PaperMod 子模块的代码 → 配置 Pages → 拉取 GoatCounter 的 `TOTAL.json` 写入构建目录的 `data/goatcounter.json` → 执行 `hugo --gc --minify` → 上传并部署 Pages。
+
+- 工作流没有写仓库权限，拉取到的累计阅读只用于本次构建，不会提交回仓库；仓库中的 `data/goatcounter.json` 是供失败时回退的最近提交快照。
+- 构建时设置了 `HUGO_ENVIRONMENT=production` 和 `TZ=Asia/Shanghai`；Hugo 版本在 `env.HUGO_VERSION` 中统一设置。
+- 仓库 Settings → Pages → Source 已设置为 GitHub Actions。不要改成从分支部署，也不要在没有验证的情况下改动工作流使用的官方 Actions 版本。
+- 定时任务由 GitHub 调度，可能有延迟；数字还受 GoatCounter 接口缓存影响（最多约 4 小时），不保证秒级更新。
+
+### GoatCounter
+
+- 站点代码 `splaytree1212`，后台：https://splaytree1212.goatcounter.com 。统计脚本在 `layouts/_partials/extend_head.html`，本地 `hugo server` 不加载。
+- 工作流读取 `https://splaytree1212.goatcounter.com/counter/TOTAL.json` 中的 `count`（累计访问量，不是独立访客数）。GoatCounter 设置中的 “Allow adding visitor counts on your website” 必须开启（当前已开启）。
+- 被广告拦截器或隐私扩展拦掉 GoatCounter 的访问可能不会计入统计。该站点本身可以正常加载，只是累计数改用构建时静态写入，不依赖访客浏览器访问统计接口。
+- 更换 GoatCounter 站点时，要同时修改 `hugo.yaml` 的 `params.goatcounter.code` 和部署工作流里的计数接口 URL，并确认设置项仍开启。
+
+### giscus 评论
+
+- 仓库已开启 Discussions，giscus App 已安装并仅授权本仓库；`hugo.yaml` 中的 `repo`、`repoId`、`category`、`categoryId` 已填好，评论区模板是 `layouts/_partials/comments.html`。
+- 读者需要登录 GitHub 才能评论。giscus 脚本在部分网络环境下可能加载较慢或失败，不影响文章正文。
+- 评论映射使用 `mapping: pathname`。修改文章文件名或 `slug` 会导致已有评论不再显示。更换仓库或分类后，到 https://giscus.app 重新获取 ID 并更新配置。
+
+## 本地预览、验证与提交
+
+首次克隆后拉取主题子模块：
+
+```text
+git submodule update --init --recursive
+```
+
+本地预览（会把草稿也渲染出来；当前 Windows 机器已有被忽略的 `.tools/hugo/hugo.exe`，其他机器用已安装的 `hugo`）：
+
+```text
+.tools\hugo\hugo.exe server -D
+```
+
+生产方式构建：
+
+```text
+.tools\hugo\hugo.exe --gc --minify --cleanDestinationDir --baseURL "https://SplayTree1212.github.io/blog/"
+```
+
+- 改完配置或模板后必须至少完整构建一次，并检查退出码与产物；不要只看命令是否返回。
+- `baseURL` 带 `/blog/` 子路径。用本地静态服务器检查 `public/` 时，要让它把站点挂载在 `/blog/` 下，否则搜索索引和站内链接会因路径不匹配而 404。`hugo server` 会自动处理。
+- 改动视觉时，分别检查桌面端和约 390px 宽的手机端，检查亮色/暗色主题、是否横向溢出、首页分隔线是否只有一条、搜索框宽度与下拉交互。
+- 改动搜索逻辑时，确认首页仍输出 `index.json`（`outputs.home` 包含 `JSON`），并在浏览器中实际输入关键词验证；参考实现是 `assets/js/inline-search.js`，保持无第三方依赖。
+- 改动 `publish-issue.yml` 或 `issue_to_post.py` 时，先离线用样例事件 JSON 测试生成、更新、无变化三种情况，再检查 YAML 语法；需要时用测试 Issue 做端到端验证，验证后删除测试文章、测试提交内容和测试 Issue。不要留下测试文章。
+- 测试后确认线上部署工作流成功，并访问线上地址或文章 URL 确认生效。
+- 提交直接改动时使用英文 Conventional Commits，例如 `docs: add repository agent guidelines`、`fix: ...`、`feat: ...`、`chore: ...`；Issue 自动发布产生的提交格式是 `post: 标题 (#编号)`，不要重写。
+- 推送流程：检查 `git status` 与 diff → `git fetch origin` → 查看 `git log HEAD..origin/main` → 有远程提交则 rebase 并重新构建验证 → 推送。提交前不要用会丢弃他人或用户改动的命令。
+
+## 已知坑与维护注意
+
+- **Hugo 0.173.1 对弃用项很严格**：`languageCode` 已移除，改用 `locale`；`languageName` 已移除，改用 `label`；`.Site.Data` / `site.Data` 已移除，改用 `hugo.Data`。已弃用的配置或模板写法可能直接导致构建失败，修改后务必本地构建。
+- `buildFuture: false`：日期晚于当前时间的文章和页面都不会生成，曾出现过页面因日期写成未来而不显示的问题。
+- 顶栏为空、没有独立 `/search/` 页面、累计阅读为静态快照、移动端只留一条线，这些都是有意的定稿设计，不要按“常规博客”习惯改回去。
+- 不要修改 `themes/PaperMod/`。升级主题时在子模块中更新到新提交（原 README 的 `git submodule update --remote --merge themes/PaperMod`），本地完整构建并检查搜索、两栏布局、侧栏、评论和统计，再提交子模块指针；主题升级可能改变内部模板名或样式变量，站点级覆盖需要复查。
+- `actions/checkout` 必须保留 `submodules: recursive`，否则 CI 找不到主题。
+- Issue 发布用 `git pull --rebase origin main` 后再推送，避免覆盖用户或工作流的并发提交；同一 Issue 有单独的 concurrency 分组。
+- 在 GitHub 网页上用自动化或人工添加标签时，选完要收起标签菜单，标签才会真正保存；仅改变菜单显示状态不会触发工作流。
+- 用 PyYAML 解析这两个工作流时，YAML 1.1 会把不带引号的 `on` 解析为布尔键（`True`），这是解析器行为，不是工作流错误。
+- GitHub Actions 的 `schedule` 只在默认分支生效，且可能延迟；如果需要马上刷新累计阅读，手动触发部署工作流或推送一次提交即可。
+- 仓库访问量接口、Actions 日志等可公开查询，但不要为了验证而频繁轮询未认证 API，可能触发限流。
+
+不确定的交互、数据删除、权限或部署配置变更，先问用户，不要自行猜测或绕过限制。
