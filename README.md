@@ -96,7 +96,7 @@ categories: ["分类"]
       description: "江有汜的个人博客"
 ```
 
-友链页内容在 `content/links.md`，卡片由 `layouts/_shortcodes/friend-links.html` 渲染；菜单项在 `languages.zh.menu.main` 的 `links` 条目。导航栏当前为：归档、友链、关于。搜索框常驻页面顶部，不再跳转到独立搜索页；标签入口在右侧栏的“标签 / 全部”中。
+友链页内容在 `content/links.md`，卡片由 `layouts/_shortcodes/friend-links.html` 渲染；菜单项在 `languages.zh.menu.main` 的 `links` 条目。顶栏导航已清空，只保留站点名、主题切换和顶部搜索框。页面入口在右侧栏中：分类、“标签 / 全部”、关于、友链、RSS、GitHub；归档页仍可直接访问 `/archives/`。
 
 ## 修改外观
 
