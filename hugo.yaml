@@ -116,7 +116,7 @@ params:
 
   # GoatCounter analytics. Fill code (the subdomain) to enable.
   goatcounter:
-    code: ""
+    code: "splaytree1212"
 
   assets:
     favicon: "favicon.ico"

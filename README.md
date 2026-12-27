@@ -10,8 +10,8 @@ SplayTree1212 的个人博客：https://splaytree1212.github.io/blog/
 - 站内搜索（PaperMod 内置）
 - RSS、sitemap、robots.txt
 - 响应式布局与深色模式
-- 评论区已接入 giscus，填写 ID 后生效
-- 访问统计已接入 GoatCounter，填写站点代码后生效
+- 评论区使用 giscus（已启用，基于 GitHub Discussions）
+- 访问统计使用 GoatCounter（已启用）
 - 页脚 “Co-created with DeepSeek”
 
 ## 目录结构
@@ -121,23 +121,17 @@ git submodule update --init --recursive
 
 工作流使用 `actions/checkout@v7`、`actions/configure-pages@v6`、`actions/upload-pages-artifact@v5`、`actions/deploy-pages@v5`，并用 `submodules: recursive` 拉取 PaperMod。升级 Hugo 只需修改工作流中的 `HUGO_VERSION`。
 
-## 启用评论（giscus）
+## 评论（giscus）
 
-仓库已开启 Discussions，评论区代码位于 `layouts/_partials/comments.html`，配置为空时不渲染。要完成启用：
+已启用。仓库已开启 Discussions，giscus App 已安装并仅授权本仓库，`hugo.yaml` 的 `params.giscus` 已填入仓库 ID 与 Announcements 分类 ID。评论区模板位于 `layouts/_partials/comments.html`，会跟随站点的亮/暗主题切换。
 
-1. 安装 giscus App 并授权本仓库：https://github.com/apps/giscus
-2. 打开 https://giscus.app ，输入仓库名 `SplayTree1212/blog`。
-3. 选择 Discussion 分类（建议 `Announcements` 或新建一个类型为 Announcements 的 “Comments” 分类），复制页面生成的 `data-repo`、`data-repo-id`、`data-category`、`data-category-id`。
-4. 填入 `hugo.yaml` 的 `params.giscus`：`repo`、`repoId`、`category`、`categoryId`，推送后生效。
-5. 读者需要登录 GitHub 才能评论。giscus.app 的脚本在部分网络环境下可能加载较慢或无法访问，不影响文章正文。
+- 读者需要登录 GitHub 才能评论。
+- giscus.app 的脚本在部分网络环境下加载可能较慢或无法访问，不影响文章正文。
+- 如果更换仓库或分类，到 https://giscus.app 输入仓库名重新获取 `repoId` 与 `categoryId`，更新 `hugo.yaml` 的 `params.giscus` 即可。
 
-## 启用访问统计（GoatCounter）
+## 访问统计（GoatCounter）
 
-统计代码位于 `layouts/_partials/extend_head.html`，`params.goatcounter.code` 为空时不输出。启用步骤：
-
-1. 在 https://www.goatcounter.com 注册站点，记下站点代码（即 `<code>.goatcounter.com` 中的 `<code>`）。
-2. 填入 `hugo.yaml` 的 `params.goatcounter.code`。
-3. 推送后到 https://<code>.goatcounter.com 查看数据；脚本只在生产构建中输出。
+已启用。`hugo.yaml` 中 `params.goatcounter.code` 为 `splaytree1212`，统计后台：https://splaytree1212.goatcounter.com 。脚本位于 `layouts/_partials/extend_head.html`，只在生产构建中输出，本地 `hugo server` 不触发统计。如需更换站点，在 GoatCounter 注册新站点并修改该 `code` 即可。
 
 ## 更新主题
 
