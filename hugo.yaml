@@ -105,9 +105,9 @@ params:
   # Giscus comments. Fill repoId and categoryId from https://giscus.app to enable.
   giscus:
     repo: "SplayTree1212/blog"
-    repoId: ""
+    repoId: "R_kgDOWjlHGg"
     category: "Announcements"
-    categoryId: ""
+    categoryId: "DIC_kwDOWjlHGs4DOfcK"
     mapping: "pathname"
     strict: "0"
     reactionsEnabled: "1"
