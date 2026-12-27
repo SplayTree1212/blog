@@ -53,7 +53,7 @@ themes/PaperMod       PaperMod 主题（Git 子模块，固定到 2ede2cd）
 
 1. 在 GitHub 打开新建 Issue 页面：https://github.com/SplayTree1212/blog/issues/new （GitHub App 也可以：进入仓库 → Issues → New issue）。
 2. 标题写文章标题，正文写 Markdown 正文。
-3. 在右侧 Labels 里选择“发布”，然后点 Submit new issue。
+3. 在右侧 Labels 里选择“发布”（选好后点一下页面空白处收起菜单），然后点 Submit new issue；也可以先创建 Issue，之后再给它加上“发布”标签。
 4. 工作流会自动生成 `content/posts/issue-<Issue 编号>.md`、提交推送，并触发 Pages 重建；通常 1 到 2 分钟后文章上线，Issue 里会收到文章链接并自动关闭。
 
 - 发布日期、时间自动取“加上发布标签”的时刻（Asia/Shanghai），不需要手写 `date`。
