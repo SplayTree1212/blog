@@ -1,0 +1,63 @@
+name: Publish post from issue
+
+on:
+  issues:
+    types: [labeled, edited]
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: publish-issue-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    # Only the owner accounts may publish, and only with the 发布 label.
+    if: >-
+      contains(github.event.issue.labels.*.name, '发布') &&
+      (github.event.issue.user.login == 'SplayTree1212' ||
+      github.event.issue.user.login == 'antong1212')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Build post from issue
+        id: build
+        env:
+          EVENT_PATH: ${{ github.event_path }}
+        run: |
+          python3 scripts/issue_to_post.py "$EVENT_PATH"
+      - name: Commit and push
+        if: steps.build.outputs.changed == 'true'
+        env:
+          GIT_AUTHOR_NAME: SplayTree1212
+          GIT_AUTHOR_EMAIL: 374243591+SplayTree1212@users.noreply.github.com
+          GIT_COMMITTER_NAME: SplayTree1212
+          GIT_COMMITTER_EMAIL: 374243591+SplayTree1212@users.noreply.github.com
+          POST_FILE: ${{ steps.build.outputs.file }}
+          COMMIT_MSG: ${{ steps.build.outputs.commit_message }}
+        run: |
+          git add -- "$POST_FILE"
+          git commit -m "$COMMIT_MSG"
+          git pull --rebase origin main
+          git push
+      - name: Trigger Pages deployment
+        if: steps.build.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run deploy.yml --repo "$GITHUB_REPOSITORY" --ref main
+      - name: Comment and close issue on first publish
+        if: steps.build.outputs.is_new == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          POST_URL: ${{ steps.build.outputs.url }}
+        run: |
+          gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body "已发布：$POST_URL（构建和部署通常需要 1 到 2 分钟）"
+          gh issue close "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY"

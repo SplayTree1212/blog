@@ -41,13 +41,41 @@ data/goatcounter.json  累计阅读的最近构建快照（工作流自动刷新
 hugo.yaml             站点、主题、菜单与友链配置
 archetypes/           新建文章、页面的模板
 .github/workflows/deploy.yml  构建并部署到 GitHub Pages
+.github/workflows/publish-issue.yml  Issue 加“发布”标签后自动生成/更新文章
+scripts/issue_to_post.py  Issue → Markdown 文章脚本
 themes/PaperMod       PaperMod 主题（Git 子模块，固定到 2ede2cd）
 .tools/               本机工具目录（Hugo 可执行文件、截图等，不入库）
 ```
 
 ## 写文章
 
-### 网页发布（最简单，不需要安装软件）
+### 方式一：Issue 发布（推荐，手机和网页都能用）
+
+1. 在 GitHub 打开新建 Issue 页面：https://github.com/SplayTree1212/blog/issues/new （GitHub App 也可以：进入仓库 → Issues → New issue）。
+2. 标题写文章标题，正文写 Markdown 正文。
+3. 在右侧 Labels 里选择“发布”，然后点 Submit new issue。
+4. 工作流会自动生成 `content/posts/issue-<Issue 编号>.md`、提交推送，并触发 Pages 重建；通常 1 到 2 分钟后文章上线，Issue 里会收到文章链接并自动关闭。
+
+- 发布日期、时间自动取“加上发布标签”的时刻（Asia/Shanghai），不需要手写 `date`。
+- 已发布的 Issue 再次编辑标题或正文时，会自动更新对应文章，并保留第一次发布的日期。
+- 可选：在正文最上方（用空行和正文隔开）写下面几行来定制，没写就用默认值：
+
+```text
+slug: my-post
+tags: 随笔, 技术
+categories: 博客
+summary: 列表里的一句话摘要
+```
+
+  - `slug` 只支持小写字母、数字和连字符，决定文章链接；默认是 `issue-<编号>`。
+  - `tags` 支持英文逗号、中文逗号或顿号分隔；不写则没有标签。
+  - `categories` 不写时默认为“博客”。
+  - `summary` 不写时自动取正文前 80 个字。
+- 只处理 SplayTree1212 / antong1212 两个账号创建的 Issue。仓库是公开的，Issue 在发布前也是公开可见的。
+- 该流程依赖 `.github/workflows/publish-issue.yml` 与 `scripts/issue_to_post.py`。
+
+### 方式二：直接新建 Markdown 文件（备用，不需要标签）
+
 
 1. 打开仓库 https://github.com/SplayTree1212/blog ，进入 `content/posts/` 目录。
 2. 点击右上角 **Add file → Create new file**，文件名用英文或拼音，例如 `my-first-post.md`。
