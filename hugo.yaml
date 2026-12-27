@@ -48,6 +48,10 @@ languages:
           name: 搜索
           url: search/
           weight: 30
+        - identifier: links
+          name: 友链
+          url: links/
+          weight: 35
         - identifier: about
           name: 关于
           url: about/
@@ -87,6 +91,11 @@ params:
   socialIcons:
     - name: github
       url: "https://github.com/SplayTree1212"
+
+  friendLinks:
+    - name: "江有汜"
+      url: "https://yooss.cn/"
+      description: "江有汜的个人博客"
 
   editPost:
     URL: "https://github.com/SplayTree1212/blog/edit/main/content"

@@ -10,6 +10,8 @@ ShowPostNavLinks: false
 searchHidden: true
 ---
 
-这里是 SplayTree1212 的个人博客，记录我的学习、思考与生活。
+这里是 SplayTree1212 的个人博客。
 
-内容还在慢慢补充中。
+A Blog 记录我的学习、思考与生活。内容还在慢慢补充中。
+
+你可以在 GitHub 找到我：[SplayTree1212](https://github.com/SplayTree1212)。
