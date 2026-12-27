@@ -1,5 +1,5 @@
 baseURL: "https://SplayTree1212.github.io/blog/"
-title: "A Blog"
+title: "SplayTree1212"
 theme: ["PaperMod"]
 
 defaultContentLanguage: zh
@@ -85,7 +85,7 @@ params:
     caseSensitive: false
 
   homeInfoParams:
-    Title: "你好，欢迎来到 A Blog"
+    Title: "你好，欢迎来到 SplayTree1212"
     Content: "这里记录我的学习、思考与生活。"
 
   socialIcons:

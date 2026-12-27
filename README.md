@@ -1,4 +1,4 @@
-# A Blog
+# SplayTree1212
 
 SplayTree1212 的个人博客：https://splaytree1212.github.io/blog/
 
@@ -40,15 +40,13 @@ themes/PaperMod       PaperMod 主题（Git 子模块，固定到 2ede2cd）
 
 ## 写文章
 
-本地新建（Windows，本机已把 Hugo 放在 `.tools/hugo/hugo.exe`）：
+### 网页发布（最简单，不需要安装软件）
 
-```
-.tools\hugo\hugo.exe new content posts/my-post.md
-```
-
-或使用已加入 PATH 的 `hugo new content posts/my-post.md`。会套用 `archetypes/posts.md`，默认 `draft: true`。
-
-也可以在 GitHub 网页上直接新建 `content/posts/xxx.md`，开头写：
+1. 打开仓库 https://github.com/SplayTree1212/blog ，进入 `content/posts/` 目录。
+2. 点击右上角 **Add file → Create new file**，文件名用英文或拼音，例如 `my-first-post.md`。
+3. 粘贴下面的格式，把标题、日期、摘要、标签和正文改成自己的内容。`draft` 必须写 `false`，`date` 不能晚于当前时间。
+4. 在页面底部点击 **Commit changes**（提交到 `main` 分支）。
+5. 等待 1 到 2 分钟，GitHub Actions 里的 “Deploy Hugo site to Pages” 运行完成后刷新站点即可看到文章。
 
 ```markdown
 ---
@@ -63,11 +61,23 @@ categories: ["分类"]
 正文……
 ```
 
+### 本地写作（可选）
+
+本地新建（Windows，本机已把 Hugo 放在 `.tools/hugo/hugo.exe`）：
+
+```
+.tools\hugo\hugo.exe new content posts/my-post.md
+```
+
+或使用已加入 PATH 的 `hugo new content posts/my-post.md`。会套用 `archetypes/posts.md`，默认 `draft: true`。
+
 - 写完把 `draft` 改成 `false`，提交并推送到 `main` 即自动发布。
 - 文章日期如果晚于当前时间，不会立即生成（`buildFuture: false`）；需要提前上线就先把日期改成当前或更早。
 - 文件名会成为 URL 的一部分，建议使用英文、数字和连字符；文章上线后尽量不要改文件名，评论按 pathname 匹配。
 - 正文里可以用 `<!--more-->` 控制摘要截断位置；搜索索引默认收录每篇前 5000 个字符。
 - 在 GitHub Actions 页面可以查看每次部署的构建日志。
+
+
 
 ## 修改友链
 

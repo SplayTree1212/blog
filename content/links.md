@@ -10,6 +10,4 @@ ShowPostNavLinks: false
 searchHidden: true
 ---
 
-朋友的小站，欢迎常去坐坐。
-
 {{< friend-links >}}
