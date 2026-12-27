@@ -31,7 +31,7 @@
     </div>
     {{- with $tags }}
     <div class="side-tags">
-      {{- range first 12 . }}
+      {{- range first 10 . }}
       <a href="{{ .Page.RelPermalink }}">#{{ .Page.LinkTitle }}<span class="side-tag-count">{{ .Count }}</span></a>
       {{- end }}
     </div>

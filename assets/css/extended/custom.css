@@ -862,16 +862,20 @@ details.toc {
 }
 
 /* ---------- 首页两栏布局 ---------- */
-body.home .main {
+.main {
     max-width: calc(1080px + var(--gap) * 2);
     padding-top: 1.6rem;
 }
 
-.home-layout {
+.page-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 272px;
     gap: 3.4rem;
     align-items: start;
+}
+
+.page-main {
+    min-width: 0;
 }
 
 .home-posts {
@@ -1093,11 +1097,11 @@ body.home .main {
 
 /* ---------- 两栏与搜索的响应式 ---------- */
 @media screen and (max-width: 960px) {
-    body.home .main {
+    .main {
         padding-top: 1.25rem;
     }
 
-    .home-layout {
+    .page-grid {
         grid-template-columns: 1fr;
         gap: 2.2rem;
     }

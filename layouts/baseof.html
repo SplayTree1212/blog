@@ -20,7 +20,12 @@
     {{ partialCached "header.html" . .Page -}}
     {{- partial "site_search.html" . -}}
     <main class="main">
-        {{- block "main" . }}{{ end }}
+        <div class="page-grid">
+            <div class="page-main{{ if .IsHome }} home-posts{{ end }}">
+                {{- block "main" . }}{{ end }}
+            </div>
+            {{- partial "home_sidebar.html" . }}
+        </div>
     </main>
     {{ partialCached "footer.html" . .Layout .Kind (.Param "hideFooter") (.Param "ShowCodeCopyButtons") -}}
 </body>

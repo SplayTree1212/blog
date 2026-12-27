@@ -26,11 +26,11 @@ content/
   tags/_index.md      标签页标题
   categories/_index.md  分类页标题
 layouts/
-  baseof.html         页面骨架（注入顶部搜索与首页类名）
-  home.html           首页两栏布局（左文章 / 右侧栏）
+  baseof.html         页面骨架（顶部搜索、全站两栏布局与侧边栏）
+  home.html           首页文章列表
   _partials/
     site_search.html  顶部搜索框
-    home_sidebar.html 首页右侧栏（分类、标签、统计、关于）
+    home_sidebar.html 全站右侧栏（分类、最常用 10 个标签、统计、关于）
     comments.html     giscus 评论区
     extend_head.html  GoatCounter 统计脚本
   _shortcodes/friend-links.html  友链卡片短代码
@@ -96,15 +96,15 @@ categories: ["分类"]
       description: "江有汜的个人博客"
 ```
 
-友链页内容在 `content/links.md`，卡片由 `layouts/_shortcodes/friend-links.html` 渲染；菜单项在 `languages.zh.menu.main` 的 `links` 条目。导航栏当前为：归档、标签、友链、关于。搜索框常驻页面顶部，不再跳转到独立搜索页。
+友链页内容在 `content/links.md`，卡片由 `layouts/_shortcodes/friend-links.html` 渲染；菜单项在 `languages.zh.menu.main` 的 `links` 条目。导航栏当前为：归档、友链、关于。搜索框常驻页面顶部，不再跳转到独立搜索页；标签入口在右侧栏的“标签 / 全部”中。
 
 ## 修改外观
 
 所有视觉定制集中在 `assets/css/extended/custom.css`：
 
 - 顶部 `:root` 与 `:root[data-theme="dark"]` 是亮色/暗色设计变量（背景、文字、强调色 `--accent`、圆角 `--radius`、阴影、字体）。
-- 首页两栏（左文章、右侧栏）、侧边栏、顶部搜索框、导航、文章正文排版、友链卡片、页脚等样式都在这个文件里。
-- 首页左侧文章列表在 `layouts/home.html`；右侧分类、标签、统计与关于在 `layouts/_partials/home_sidebar.html`；顶部搜索框在 `layouts/_partials/site_search.html`，搜索逻辑在 `assets/js/inline-search.js`。搜索索引来自首页输出的 `index.json`，新增文章后自动更新。
+- 全站两栏（左侧页面内容、右侧栏）、侧边栏、顶部搜索框、导航、文章正文排版、友链卡片、页脚等样式都在这个文件里，搜索框与正文左对齐。
+- 两栏骨架在 `layouts/baseof.html`：左侧是各页面内容（首页文章列表在 `layouts/home.html`），右侧是 `layouts/_partials/home_sidebar.html`，包含分类、按使用频率排序的前 10 个标签、统计与关于；顶部搜索框在 `layouts/_partials/site_search.html`，搜索逻辑在 `assets/js/inline-search.js`。搜索索引来自首页输出的 `index.json`，新增文章后自动更新。
 - 站点标题在 `hugo.yaml` 的 `title`；友链数据在 `params.friendLinks`；页脚文字在 `params.footer.text`；站点图标在 `static/`。
 - 主题自带的样式没有被修改，升级主题不会覆盖本项目的定制样式。
 
