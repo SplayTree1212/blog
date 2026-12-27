@@ -1,0 +1,59 @@
+{{- /* Giscus comments. Rendered only when repo, repoId and categoryId are configured. */ -}}
+{{- $g := site.Params.giscus -}}
+{{- if and $g $g.repo $g.repoId $g.categoryId -}}
+<div class="comments" id="comments">
+  <script
+    src="https://giscus.app/client.js"
+    data-repo="{{ $g.repo }}"
+    data-repo-id="{{ $g.repoId }}"
+    data-category="{{ $g.category | default "Announcements" }}"
+    data-category-id="{{ $g.categoryId }}"
+    data-mapping="{{ $g.mapping | default "pathname" }}"
+    data-strict="{{ $g.strict | default "0" }}"
+    data-reactions-enabled="{{ $g.reactionsEnabled | default "1" }}"
+    data-emit-metadata="0"
+    data-input-position="top"
+    data-theme="{{ $g.theme | default "preferred_color_scheme" }}"
+    data-lang="{{ $g.lang | default "zh-CN" }}"
+    data-loading="lazy"
+    crossorigin="anonymous"
+    async>
+  </script>
+</div>
+<script>
+  // Keep the Giscus widget in sync with PaperMod's light/dark toggle.
+  (function () {
+    var root = document.documentElement;
+    var frame = null;
+    var applied = null;
+    function currentTheme() {
+      return root.dataset.theme === "dark" ? "dark" : "light";
+    }
+    function send() {
+      if (!frame) {
+        frame = document.querySelector("iframe.giscus-frame");
+        if (!frame) return;
+        frame.addEventListener("load", function () {
+          applied = null;
+          send();
+        });
+      }
+      var theme = currentTheme();
+      if (theme === applied) return;
+      frame.contentWindow.postMessage(
+        { giscus: { setConfig: { theme: theme } } },
+        "https://giscus.app"
+      );
+      applied = theme;
+    }
+    var timer = setInterval(function () {
+      send();
+      if (frame) clearInterval(timer);
+    }, 400);
+    new MutationObserver(send).observe(root, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+  })();
+</script>
+{{- end -}}

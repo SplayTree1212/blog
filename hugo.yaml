@@ -1,0 +1,116 @@
+baseURL: "https://SplayTree1212.github.io/blog/"
+title: "A Blog"
+theme: ["PaperMod"]
+
+defaultContentLanguage: zh
+hasCJKLanguage: true
+timeZone: Asia/Shanghai
+enableRobotsTXT: true
+enableEmoji: false
+enableInlineShortcodes: false
+
+buildDrafts: false
+buildFuture: false
+buildExpired: false
+mainsections: ["posts"]
+
+pagination:
+  pagerSize: 10
+
+# JSON output on the home page is the search index used by PaperMod.
+outputs:
+  home:
+    - HTML
+    - RSS
+    - JSON
+
+markup:
+  highlight:
+    # PaperMod ships its own Chroma stylesheet, so class-based highlighting is required.
+    noClasses: false
+
+languages:
+  zh:
+    label: 简体中文
+    locale: zh-CN
+    weight: 1
+    menu:
+      main:
+        - identifier: archives
+          name: 归档
+          url: archives/
+          weight: 10
+        - identifier: tags
+          name: 标签
+          url: tags/
+          weight: 20
+        - identifier: search
+          name: 搜索
+          url: search/
+          weight: 30
+        - identifier: about
+          name: 关于
+          url: about/
+          weight: 40
+
+params:
+  env: production
+  description: "记录学习、思考与生活。"
+  author: "SplayTree1212"
+  defaultTheme: auto
+  ShowReadingTime: true
+  ShowWordCount: true
+  ShowShareButtons: false
+  ShowPostNavLinks: true
+  ShowBreadCrumbs: true
+  ShowCodeCopyButtons: true
+  ShowRssButtonInSectionTermList: true
+  ShowToc: true
+  TocOpen: false
+  comments: true
+
+  footer:
+    text: "Co-created with DeepSeek"
+
+  # Built-in client-side search (see assets/js/fastsearch.js in the theme).
+  search:
+    fields: ["title", "tags", "content"]
+    contentLength: 5000
+    limit: 20
+    fuzzy: true
+    caseSensitive: false
+
+  homeInfoParams:
+    Title: "你好，欢迎来到 A Blog"
+    Content: "这里记录我的学习、思考与生活。"
+
+  socialIcons:
+    - name: github
+      url: "https://github.com/SplayTree1212"
+
+  editPost:
+    URL: "https://github.com/SplayTree1212/blog/edit/main/content"
+    Text: "编辑此页"
+    appendFilePath: true
+
+  # Giscus comments. Fill repoId and categoryId from https://giscus.app to enable.
+  giscus:
+    repo: "SplayTree1212/blog"
+    repoId: ""
+    category: "Announcements"
+    categoryId: ""
+    mapping: "pathname"
+    strict: "0"
+    reactionsEnabled: "1"
+    theme: "preferred_color_scheme"
+    lang: "zh-CN"
+
+  # GoatCounter analytics. Fill code (the subdomain) to enable.
+  goatcounter:
+    code: ""
+
+  assets:
+    favicon: "favicon.ico"
+    favicon16x16: "favicon-16x16.png"
+    favicon32x32: "favicon-32x32.png"
+    apple_touch_icon: "apple-touch-icon.png"

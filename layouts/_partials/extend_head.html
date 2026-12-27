@@ -1,0 +1,8 @@
+{{- /* GoatCounter analytics. Set params.goatcounter.code in hugo.yaml to enable. */ -}}
+{{- if hugo.IsProduction -}}
+  {{- with site.Params.goatcounter -}}
+    {{- with .code -}}
+<script data-goatcounter="https://{{ . }}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
