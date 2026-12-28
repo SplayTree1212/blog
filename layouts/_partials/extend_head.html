@@ -1,8 +1,9 @@
-{{- /* GoatCounter analytics. Set params.goatcounter.code in hugo.yaml to enable. */ -}}
+{{- /* GoatCounter analytics. count.js is self-hosted; see assets/js/vendor/README.md. */ -}}
 {{- if hugo.IsProduction -}}
   {{- with site.Params.goatcounter -}}
     {{- with .code -}}
-<script data-goatcounter="https://{{ . }}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+    {{- $countJS := resources.Get "js/vendor/goatcounter-count.js" | fingerprint -}}
+<script data-goatcounter="https://{{ . }}.goatcounter.com/count" async src="{{ $countJS.RelPermalink }}" integrity="{{ $countJS.Data.Integrity }}" crossorigin="anonymous"></script>
     {{- end -}}
   {{- end -}}
 {{- end -}}
