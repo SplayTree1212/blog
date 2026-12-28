@@ -141,12 +141,14 @@ summary:focus-visible {
     padding: 0.35rem;
     border-radius: 999px;
     color: var(--secondary);
-    transition: color 0.18s ease, background-color 0.18s ease;
+    background: transparent;
+    transition: color 0.18s ease;
 }
 
-.theme-toggle:hover {
+.theme-toggle:hover,
+.theme-toggle:active {
     color: var(--accent-strong);
-    background: var(--accent-soft);
+    background: transparent;
 }
 
 /* ---------- 页面骨架 ---------- */

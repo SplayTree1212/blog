@@ -80,6 +80,9 @@ params:
     URL: "https://github.com/SplayTree1212/blog/edit/main/content"
     Text: "编辑此页"
     appendFilePath: true
+    # Hidden for all visitors: a static site cannot detect GitHub login state.
+    # Only re-enable together with an authenticated admin flow.
+    disabled: true
 
   # Giscus comments. Fill repoId and categoryId from https://giscus.app to enable.
   giscus:

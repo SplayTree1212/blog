@@ -146,6 +146,8 @@ tags: ["标签"]
 - 两栏骨架在 `layouts/baseof.html`：左侧是各页面内容（首页文章列表在 `layouts/home.html`），右侧是 `layouts/_partials/home_sidebar.html`，包含按使用频率排序的前 10 个标签、统计与关于；顶部搜索框在 `layouts/_partials/site_search.html`，搜索逻辑在 `assets/js/inline-search.js`。搜索索引来自首页输出的 `index.json`，新增文章后自动更新。
 - 站点标题在 `hugo.yaml` 的 `title`；友链数据在 `params.friendLinks`；页脚文字在 `params.footer.text`；站点图标在 `static/`。
 - 页脚模板已在 `layouts/_partials/footer.html` 做站点级覆盖：桌面端单行居中并用中点分隔，手机端（≤768px）把版权、Co-created with DeepSeek、Powered by Hugo & PaperMod 三段各显示一行并居中。覆盖文件中的其余脚本沿用主题实现，升级主题时要对照主题同名文件同步。
+- 顶栏的明暗切换只有太阳/月亮图标，没有按钮底色或悬停光晕；悬停、点按只改变图标颜色，键盘聚焦时的描边保留。
+- 文章页的“编辑此页”目前对所有访客隐藏（`hugo.yaml` 中 `params.editPost.disabled: true`）。若要只在登录 GitHub 且用户为 SplayTree1212 或 antong1212 时显示，需要额外接入 GitHub 登录（静态站点本身读不到 GitHub 登录态），目前未接入；以后恢复时，手机上应让该入口单独占一行，不要把“编辑此页”从词中间折断。
 - 主题自带的样式没有被修改，升级主题不会覆盖本项目的定制样式。
 
 ## 本地预览

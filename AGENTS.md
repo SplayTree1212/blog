@@ -83,6 +83,7 @@
 ## 已确定的设计要求（不要擅自回退）
 
 - **视觉**：现代极简，默认自动亮暗主题；颜色、圆角、字体等设计变量集中在 `assets/css/extended/custom.css` 顶部。
+- **主题切换**：顶栏明暗切换只保留太阳/月亮图标本身的颜色变化，不显示按钮底色、圆形或胶囊光晕；悬停、点按只改变图标颜色，键盘 `:focus-visible` 的描边保留。不要恢复 `.theme-toggle:hover` 的背景色。
 - **顶栏菜单故意为空**：页头只保留站点名、主题切换和搜索框。不要重新加回“归档、友链、关于”或“标签”等菜单，这些是用户明确要求删除的。页面入口放在右侧栏：标签“全部”、关于、友链、RSS、GitHub；归档页仍可直接访问 `/archives/`。
 - **搜索**：搜索框在页头下方，桌面宽度与内容区一致（1080px）；输入即搜，结果在下拉框中显示，不跳独立搜索页。快捷键 `/` 聚焦，方向键选择，Enter 打开，Esc 或点击外部关闭。旧 `content/search.md` 与 `/search/` 页面已删除，不要恢复。
 - **两栏布局**：全站左侧是页面内容，右侧栏由 `home_sidebar.html` 渲染，依次是前 10 个标签、统计、关于与入口链接。首页文章列表在 `layouts/home.html`。
@@ -94,6 +95,7 @@
 - **友链**：数据在 `hugo.yaml` 的 `params.friendLinks`，卡片由 `friend-links.html` 短代码渲染；`content/links.md` 只保留短代码，不要恢复引导语或写死卡片。
 - **评论**：使用 giscus，且跟随站点亮暗主题切换。`hugo.yaml` 的 `params.giscus` 已填入仓库 ID 与 GitHub Discussions 分类 ID（与站点文章分类无关）；不要改成其他评论系统。
 - **统计**：GoatCounter 只在生产构建且配置了 `params.goatcounter.code` 时启用；脚本本体是 `assets/js/vendor/goatcounter-count.js`，通过 Hugo Pipes 加指纹后从本站加载，不得改回 `gc.zgo.at/count.js` 外链（该域名在当前网络会超时，导致脚本不执行、访问不计入）。脚本仍向 `https://<code>.goatcounter.com/count` 上报。
+- **编辑入口**：`hugo.yaml` 的 `params.editPost.disabled: true`，对所有访客隐藏文章页的“编辑此页”。用户希望将来只有 GitHub 登录用户为 `SplayTree1212` 或 `antong1212` 时才显示；静态站点无法直接读取 GitHub 登录态，在接入真实的 GitHub 登录判断前不要取消隐藏，也保持登录状态说明属实。若以后恢复显示，手机上要让该入口单独占一行，不能把“编辑此页”从词中间折行。
 - **语言与风格**：界面文案和内容全部为简体中文，`enableEmoji: false`，任何 UI 都不使用 emoji。
 
 ## 写文章
