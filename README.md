@@ -194,7 +194,9 @@ git submodule update --init --recursive
 
 GoatCounter 默认按“访问”而不是“页面加载次数”计数：同一设备（同一浏览器和网络出口）对同一篇文章，8 小时内只算一次，刷新或再次打开不会增加。如果希望每次打开都计数，在 GoatCounter 后台 Settings → Data collection 关闭 Sessions 选项。被广告拦截器或隐私扩展拦掉的访问仍可能不计入。
 
-右侧栏的“累计阅读”在 GitHub Actions 构建时从 `https://splaytree1212.goatcounter.com/counter/TOTAL.json`（GoatCounter 的全站累计访问计数，字段 `count`）获取并直接写入页面，不依赖访客浏览器访问该接口。工作流每 6 小时运行一次，推送新内容时也会运行，因此新访问可能过几个小时才显示；GoatCounter 的公开计数接口自身也有缓存（文档约 4 小时），不要在短时间内频繁请求。拉取失败时沿用仓库中上一次提交的值（`data/goatcounter.json`，所以本地没有网络也能看到最近一次的数字）。该功能需要 GoatCounter 设置中的 “Allow adding visitor counts on your website” 处于开启状态（已开启）。如需更换站点，在 GoatCounter 注册新站点并修改 `hugo.yaml` 的 `code`、部署工作流中的计数接口 URL，并确认该设置已开启。
+右侧栏的“累计阅读”在 GitHub Actions 构建时从 GoatCounter 的公开计数接口 `https://splaytree1212.goatcounter.com/counter/TOTAL.json` 获取并直接写入页面，不依赖访客浏览器访问该接口。工作流每 6 小时运行一次，推送新内容时也会运行，因此新访问要等下一次构建后才显示；拉取失败时沿用仓库中上一次提交的值（`data/goatcounter.json`，所以本地没有网络也能看到最近一次的数字）。
+
+GoatCounter 的公开计数接口有缓存（文档约 4 小时），而且反复请求同一个缓存键时，旧结果可能持续被返回，远超 4 小时（见 GoatCounter issue #945）。该接口的缓存键包含 `start` 和 `end` 两个日期参数，所以工作流请求时带了一个远未来的随机 `end` 日期：所有访问都早于这个结束日期，结果仍是全站累计数，但每次构建都会使用新的缓存键，从而拿到最新值。排查时不要连续请求同一个计数地址，否则旧缓存可能一直被命中。该功能需要 GoatCounter 设置中的 “Allow adding visitor counts on your website” 处于开启状态（已开启）。如需更换站点，在 GoatCounter 注册新站点并修改 `hugo.yaml` 的 `code`、部署工作流中的计数接口 URL，并确认该设置已开启。
 
 ## 更新主题
 

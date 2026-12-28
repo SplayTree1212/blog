@@ -48,18 +48,28 @@ jobs:
         run: |
           python3 - <<'PY'
           import json
+          import random
+          import re
+          from datetime import date, timedelta
           from pathlib import Path
           from urllib.request import Request, urlopen
 
-          url = "https://splaytree1212.goatcounter.com/counter/TOTAL.json"
+          # GoatCounter caches the public counter, and repeated requests to the same
+          # cache key can keep returning a stale value for much longer than the
+          # documented 4 hours. The cache key includes the start/end query parameters,
+          # so request the all-time total with a random far-future end date: future
+          # dates contain no visits, but every build gets a new cache key and fresh data.
+          end_date = date.today() + timedelta(days=random.SystemRandom().randrange(365 * 50, 365 * 1000))
+          url = f"https://splaytree1212.goatcounter.com/counter/TOTAL.json?end={end_date.isoformat()}"
           try:
               req = Request(url, headers={"User-Agent": "github-actions-blog-build"})
               with urlopen(req, timeout=20) as resp:
                   data = json.load(resp)
-              total = int(data.get("count", 0))
+              # GoatCounter returns formatted counts, for example "1,234".
+              total = int(re.sub(r"\D", "", str(data.get("count", "0"))) or "0")
               Path("data").mkdir(exist_ok=True)
               Path("data/goatcounter.json").write_text(json.dumps({"total": total}), encoding="utf-8")
-              print(f"GoatCounter total: {total}")
+              print(f"GoatCounter total: {total} (fresh range end {end_date.isoformat()})")
           except Exception as exc:
               print(f"GoatCounter unavailable, keeping data/goatcounter.json: {exc}")
           PY

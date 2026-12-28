@@ -152,7 +152,7 @@ tags: ["随笔"]
 
 ### 部署工作流
 
-`.github/workflows/deploy.yml` 在以下情况运行：推送到 `main`、手动 `workflow_dispatch`、每 6 小时的定时任务（cron `0 */6 * * *`）。流程为：安装 Hugo extended `0.173.1` → 递归检出含 PaperMod 子模块的代码 → 配置 Pages → 拉取 GoatCounter 的 `TOTAL.json` 写入构建目录的 `data/goatcounter.json` → 执行 `hugo --gc --minify` → 上传并部署 Pages。
+`.github/workflows/deploy.yml` 在以下情况运行：推送到 `main`、手动 `workflow_dispatch`、每 6 小时的定时任务（cron `0 */6 * * *`）。流程为：安装 Hugo extended `0.173.1` → 递归检出含 PaperMod 子模块的代码 → 配置 Pages → 用带唯一日期范围的请求拉取 GoatCounter 全站累计数并写入构建目录的 `data/goatcounter.json` → 执行 `hugo --gc --minify` → 上传并部署 Pages。
 
 - 工作流没有写仓库权限，拉取到的累计阅读只用于本次构建，不会提交回仓库；仓库中的 `data/goatcounter.json` 是供失败时回退的最近提交快照。
 - 构建时设置了 `HUGO_ENVIRONMENT=production` 和 `TZ=Asia/Shanghai`；Hugo 版本在 `env.HUGO_VERSION` 中统一设置。
@@ -164,8 +164,8 @@ tags: ["随笔"]
 - 站点代码 `splaytree1212`，后台：https://splaytree1212.goatcounter.com 。统计脚本本体是 `assets/js/vendor/goatcounter-count.js`（官方 `public/count.js` 的副本，ISC 许可，来源与哈希见同目录 `README.md`），由 `layouts/_partials/extend_head.html` 在生产构建时通过 Hugo Pipes 加载；本地 `hugo server` 不加载。
 - 不要改回 `https://gc.zgo.at/count.js`：当前网络直连该域名会超时，脚本不执行，访问就不会被统计。脚本读取 `data-goatcounter` 属性，上报到 `https://splaytree1212.goatcounter.com/count`。改 GoatCounter 站点代码时，上报地址会随 `params.goatcounter.code` 改变，部署工作流里的计数接口 URL 也要同步修改。
 - 统计口径：GoatCounter 默认按“访问”而不是页面加载次数计数。它用站点、User-Agent 和 IP 生成会话，默认同一路径 8 小时内只算一次，刷新或再次打开不增加。如果用户要求每次加载都计数，需要在 GoatCounter 后台 **Settings → Data collection** 关闭 **Sessions**；这是账号侧设置，修改前先和用户确认。
-- 工作流读取 `https://splaytree1212.goatcounter.com/counter/TOTAL.json` 中的 `count`。该字段是累计访问次数，不是每次页面加载数，也不等同于独立访客数；只有关闭 Sessions 后才更接近逐次页面访问数。GoatCounter 设置中的 “Allow adding visitor counts on your website” 必须开启（当前已开启）。
-- 公开计数接口有缓存：官方文档称最多约 4 小时；[GoatCounter issue #945](https://github.com/arp242/goatcounter/issues/945) 还报告，如果在缓存到期前反复请求，旧结果可能继续被服务。部署工作流请求一次计数是可以的，但排查时不要连续轮询 `TOTAL.json`，也不要为了“更快更新”把定时构建间隔缩短到缓存期内，否则可能一直读到旧值。新访问在下次构建前不显示属于正常现象。
+- 工作流读取公开计数接口 `TOTAL.json` 中的 `count`（请求形式为 `TOTAL.json?end=<远未来日期>`，原因见下一条）。该字段是累计访问次数，不是每次页面加载数，也不等同于独立访客数；只有关闭 Sessions 后才更接近逐次页面访问数。GoatCounter 设置中的 “Allow adding visitor counts on your website” 必须开启（当前已开启）。
+- 公开计数接口有缓存：官方文档称最多约 4 小时；[GoatCounter issue #945](https://github.com/arp242/goatcounter/issues/945) 报告，反复请求同一个缓存键时，旧结果可能被持续返回，远超 4 小时。GoatCounter 源码中该接口的缓存键只包含站点、路径、扩展名、`start` 和 `end`，随机 cache-buster 参数不起作用。部署工作流因此请求 `TOTAL.json?end=<远未来随机日期>`：结束日期在未来时统计仍是从开始到现在的全站累计数，但每次运行都会使用新的缓存键并取到最新值。不要改回不带参数的 `TOTAL.json`；排查时也不要连续请求同一个计数地址，否则会继续命中旧缓存。`count` 是带千位分隔符的格式化字符串（如 `1,234`），解析前要先去掉非数字字符。新访问在下一次构建前不显示属于正常现象。
 - 访客浏览器仍必须成功加载本站的 `count.js` 并向 GoatCounter 上报成功，访问才会被记录；广告拦截器、隐私扩展或网络拦截可能阻止上报。页面上的数字本身是构建时静态写入的，不依赖访客浏览器请求 `TOTAL.json`。
 - 更换 GoatCounter 站点时，要同时修改 `hugo.yaml` 的 `params.goatcounter.code`、部署工作流里的计数接口 URL，并确认新站点的计数展示设置已开启；`count.js` 是通用脚本，不需要改。
 
@@ -199,7 +199,7 @@ git submodule update --init --recursive
 - `baseURL` 带 `/blog/` 子路径。用本地静态服务器检查 `public/` 时，要让它把站点挂载在 `/blog/` 下，否则搜索索引和站内链接会因路径不匹配而 404。`hugo server` 会自动处理。
 - 改动视觉时，分别检查桌面端和约 390px 宽的手机端，检查亮色/暗色主题、是否横向溢出、首页分隔线是否只有一条、页脚在手机端是否三行居中且桌面端保持单行、搜索框宽度与下拉交互。
 - 改动搜索逻辑时，确认首页仍输出 `index.json`（`outputs.home` 包含 `JSON`），并在浏览器中实际输入关键词验证；参考实现是 `assets/js/inline-search.js`，保持无第三方依赖。
-- 改动统计相关代码时，先做生产构建并确认页面引用的是本站的 `goatcounter-count.<hash>.js`，再用浏览器实测该脚本返回 200 且 `goatcounter.com/count` 请求返回 200。不要通过连续请求 `TOTAL.json` 来验证即时变化；该接口有缓存。
+- 改动统计相关代码时，先做生产构建并确认页面引用的是本站的 `goatcounter-count.<hash>.js`，再用浏览器实测该脚本返回 200 且 `goatcounter.com/count` 请求返回 200。不要通过连续请求同一个公开计数地址来验证即时变化；该接口有缓存。验证工作流取数时，可比较带新 `end` 日期的结果与页面上的累计数字。
 - 改动 `publish-issue.yml` 或 `issue_to_post.py` 时，先离线用样例事件 JSON 测试生成、更新、无变化三种情况，再检查 YAML 语法；需要时用测试 Issue 做端到端验证，验证后删除测试文章、测试提交内容和测试 Issue。不要留下测试文章。
 - 测试后确认线上部署工作流成功，并访问线上地址或文章 URL 确认生效。
 - 提交直接改动时使用英文 Conventional Commits，例如 `docs: add repository agent guidelines`、`fix: ...`、`feat: ...`、`chore: ...`；Issue 自动发布产生的提交格式是 `post: 标题 (#编号)`，不要重写。
@@ -215,7 +215,7 @@ git submodule update --init --recursive
 - Issue 发布用 `git pull --rebase origin main` 后再推送，避免覆盖用户或工作流的并发提交；同一 Issue 有单独的 concurrency 分组。
 - 在 GitHub 网页上用自动化或人工添加标签时，选完要收起标签菜单，标签才会真正保存；仅改变菜单显示状态不会触发工作流。
 - 用 PyYAML 解析这两个工作流时，YAML 1.1 会把不带引号的 `on` 解析为布尔键（`True`），这是解析器行为，不是工作流错误。
-- GitHub Actions 的 `schedule` 只在默认分支生效，且可能延迟；手动触发部署工作流或推送一次提交可以立即重新构建，但 GoatCounter 的计数接口有缓存，仍可能取到旧值，不要靠频繁触发来刷新数字。
+- GitHub Actions 的 `schedule` 只在默认分支生效，且可能延迟；手动触发部署工作流或推送一次提交可以立即重新构建。工作流通过带唯一 `end` 日期的请求绕过 GoatCounter 公开计数接口的旧缓存；若线上长时间仍显示旧值，先确认该步骤是否请求成功，不要连续轮询同一个计数 URL。
 - 仓库访问量接口、Actions 日志等可公开查询，但不要为了验证而频繁轮询未认证 API，可能触发限流。
 
 不确定的交互、数据删除、权限或部署配置变更，先问用户，不要自行猜测或绕过限制。
