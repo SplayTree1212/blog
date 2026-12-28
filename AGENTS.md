@@ -9,7 +9,7 @@
 - GitHub Pages 项目站点，没有自定义域名，全站都位于 `/blog/` 子路径下。
 - 生成器：Hugo extended `0.173.1`。主题：PaperMod，Git 子模块固定在 `2ede2cd`，要求 Hugo 不低于 `0.158.0`。
 - 推送 `main` 后由 GitHub Actions 构建并部署到 GitHub Pages，通常 1 到 2 分钟生效。
-- 现有功能：全站搜索、分类、标签、归档、RSS、亮暗主题、giscus 评论、GoatCounter 访问统计、GitHub Issue 自动发布文章。
+- 现有功能：全站搜索、标签、归档、RSS、亮暗主题、giscus 评论、GoatCounter 访问统计、GitHub Issue 自动发布文章。
 
 ## 与用户的协作约定
 
@@ -28,11 +28,12 @@
 | `hugo.yaml` | 站点、语言、分页、搜索、菜单、友链、评论、统计等配置。顶栏菜单故意为空。 |
 | `content/posts/` | 文章目录；`hello.md` 是现有文章，`_index.md` 是文章列表页。 |
 | `content/about.md`、`content/archives.md`、`content/links.md` | 关于、归档、友链页面。友链页只放短代码。 |
-| `content/tags/_index.md`、`content/categories/_index.md` | 标签页与分类页的标题。 |
+| `content/tags/_index.md` | 标签页的标题。 |
 | `layouts/baseof.html` | 站点骨架：页头、顶部搜索、两栏网格、右侧栏、页脚。 |
 | `layouts/home.html` | 首页文章列表与分页。 |
+| `layouts/_partials/footer.html` | 站点级覆盖的页脚模板：版权、页脚文字与 Powered by 分段渲染，以支持手机端三行居中；其余脚本跟随主题实现。 |
 | `layouts/_partials/site_search.html` | 顶部搜索框模板。 |
-| `layouts/_partials/home_sidebar.html` | 全站右侧栏：分类、按使用频率排序的前 10 个标签、统计、关于与入口链接。 |
+| `layouts/_partials/home_sidebar.html` | 全站右侧栏：按使用频率排序的前 10 个标签、统计、关于与入口链接。 |
 | `layouts/_partials/comments.html` | giscus 评论区，以及跟随主题切换的脚本。 |
 | `layouts/_partials/extend_head.html` | 生产环境的 GoatCounter 脚本加载模板（使用本站托管的 count.js）。 |
 | `layouts/_shortcodes/friend-links.html` | 友链卡片短代码。 |
@@ -54,15 +55,16 @@
 ## 已确定的设计要求（不要擅自回退）
 
 - **视觉**：现代极简，默认自动亮暗主题；颜色、圆角、字体等设计变量集中在 `assets/css/extended/custom.css` 顶部。
-- **顶栏菜单故意为空**：页头只保留站点名、主题切换和搜索框。不要重新加回“归档、友链、关于”或“标签”等菜单，这些是用户明确要求删除的。页面入口放在右侧栏：分类、标签“全部”、关于、友链、RSS、GitHub；归档页仍可直接访问 `/archives/`。
+- **顶栏菜单故意为空**：页头只保留站点名、主题切换和搜索框。不要重新加回“归档、友链、关于”或“标签”等菜单，这些是用户明确要求删除的。页面入口放在右侧栏：标签“全部”、关于、友链、RSS、GitHub；归档页仍可直接访问 `/archives/`。
 - **搜索**：搜索框在页头下方，桌面宽度与内容区一致（1080px）；输入即搜，结果在下拉框中显示，不跳独立搜索页。快捷键 `/` 聚焦，方向键选择，Enter 打开，Esc 或点击外部关闭。旧 `content/search.md` 与 `/search/` 页面已删除，不要恢复。
-- **两栏布局**：全站左侧是页面内容，右侧栏由 `home_sidebar.html` 渲染，依次是分类、前 10 个标签、统计、关于与入口链接。首页文章列表在 `layouts/home.html`。
+- **两栏布局**：全站左侧是页面内容，右侧栏由 `home_sidebar.html` 渲染，依次是前 10 个标签、统计、关于与入口链接。首页文章列表在 `layouts/home.html`。
+- **分类已删除**：站点只使用标签（`hugo.yaml` 的 `taxonomies` 只保留 `tag: tags`），不生成分类页面，右侧栏和统计中没有分类，文章不写 `categories`，Issue 发布脚本也不再生成分类。不要重新加回分类，也不要恢复默认的“博客”分类。
 - **累计阅读**：必须是构建时写入页面的静态数字，读取 `hugo.Data.goatcounter.total`。部署工作流在每次构建时（含每 6 小时定时任务）拉取数字并写入本次构建工作目录的 `data/goatcounter.json`，失败时沿用仓库里的旧快照。不要改回浏览器端异步读取计数接口（在用户的浏览器环境里这类请求会失败，页面曾只显示“—”）。统计口径是 GoatCounter 的 visit：默认同一设备/浏览器对同一路径 8 小时内只算一次，刷新不会累加；如需每次加载都计数，需要在 GoatCounter 后台 Settings → Data collection 关闭 Sessions。
 - **首页**：没有 hero（`homeInfoParams` 已删除），直接显示文章列表和分页；首页文章列表无卡片、采用带底边线的简洁列表样式。
 - **移动端**：`max-width: 960px` 以下为单栏，侧栏排在文章内容之后，页面不能横向溢出。首页最后一条文章的底边线与右侧栏顶边线只能保留一条，已有 `.home-posts + .home-sidebar` 的移动端规则，改样式时不要弄回双线。
-- **页脚**：文字固定为 `Co-created with DeepSeek`，由 `params.footer.text` 配置，保留。
+- **页脚**：文字固定为 `Co-created with DeepSeek`，由 `params.footer.text` 配置，保留。页脚由版权、页脚文字、Powered by Hugo & PaperMod 三段组成：桌面端单行居中并用中点分隔，手机端（`max-width: 768px`）三段各占一行并居中。页脚模板已站点级覆盖到 `layouts/_partials/footer.html`；除页脚结构外，其余脚本需与主题同名文件保持同步。
 - **友链**：数据在 `hugo.yaml` 的 `params.friendLinks`，卡片由 `friend-links.html` 短代码渲染；`content/links.md` 只保留短代码，不要恢复引导语或写死卡片。
-- **评论**：使用 giscus，且跟随站点亮暗主题切换。`hugo.yaml` 的 `params.giscus` 已填入仓库 ID 与分类 ID；不要改成其他评论系统。
+- **评论**：使用 giscus，且跟随站点亮暗主题切换。`hugo.yaml` 的 `params.giscus` 已填入仓库 ID 与 GitHub Discussions 分类 ID（与站点文章分类无关）；不要改成其他评论系统。
 - **统计**：GoatCounter 只在生产构建且配置了 `params.goatcounter.code` 时启用；脚本本体是 `assets/js/vendor/goatcounter-count.js`，通过 Hugo Pipes 加指纹后从本站加载，不得改回 `gc.zgo.at/count.js` 外链（该域名在当前网络会超时，导致脚本不执行、访问不计入）。脚本仍向 `https://<code>.goatcounter.com/count` 上报。
 - **语言与风格**：界面文案和内容全部为简体中文，`enableEmoji: false`，任何 UI 都不使用 emoji。
 
@@ -80,12 +82,11 @@ Issue 正文最上方（与正文用空行隔开）可以选填以下头部行�
 ```text
 slug: my-post
 tags: 随笔, 技术
-categories: 博客
 summary: 列表和搜索里显示的一句话摘要
 ```
 
 - 文件始终是 `content/posts/issue-<Issue 编号>.md`。`slug` 控制文章链接，只允许小写字母、数字和连字符；默认链接是 `/posts/issue-<Issue 编号>/`。
-- `tags` 支持英文逗号、中文逗号或顿号分隔，默认没有标签；`categories` 默认是“博客”；`summary` 默认取正文纯文本前 80 个字并加省略号。
+- `tags` 支持英文逗号、中文逗号或顿号分隔，默认没有标签；站点不使用分类，头部只识别 `slug`、`tags`、`summary`，不要写 `categories`。`summary` 默认取正文纯文本前 80 个字并加省略号。
 - 发布日期由工作流在首次发布时自动取当前时间，时区为 `+08:00`，写入 front matter，不要手写。之后编辑已发布的 Issue，会更新标题和正文，但保留第一次发布的 `date`。
 - 只处理 Issue 作者为 `SplayTree1212` 或 `antong1212`，且带有“发布”标签的 Issue。其他账号的 Issue 不会被发布。
 - 仅改标签不会改动文章；标题或正文没有实际变化时不会产生提交。编辑关闭的 Issue 也会触发同步。
@@ -104,13 +105,13 @@ date: 2026-12-27T20:00:00+08:00
 draft: false
 summary: "列表和搜索结果显示的一句话摘要"
 tags: ["随笔"]
-categories: ["博客"]
 ---
 
 正文……
 ```
 
 - `draft: false` 才会发布。`date` 使用带时区的东八区时间；`buildFuture: false` 已开启，日期晚于构建时间的文章或页面不会被生成，预览时也看不到。
+- 站点只使用标签，front matter 不需要写 `categories`。
 - 文件名会成为默认 URL 的一部分；文章上线后尽量不要改文件名，giscus 评论按 pathname 匹配，改名会让已有评论不再显示。
 - 正文中可以用 `<!--more-->` 控制摘要截断位置。搜索索引由首页的 `index.json` 生成，默认收录每篇前 5000 个字符；`searchHidden: true` 的页面不会进入搜索索引。
 - 新建文章也可以使用 `hugo new content posts/<文件名>.md`，会套用 `archetypes/posts.md`，默认是草稿。
@@ -164,7 +165,7 @@ git submodule update --init --recursive
 
 - 改完配置或模板后必须至少完整构建一次，并检查退出码与产物；不要只看命令是否返回。
 - `baseURL` 带 `/blog/` 子路径。用本地静态服务器检查 `public/` 时，要让它把站点挂载在 `/blog/` 下，否则搜索索引和站内链接会因路径不匹配而 404。`hugo server` 会自动处理。
-- 改动视觉时，分别检查桌面端和约 390px 宽的手机端，检查亮色/暗色主题、是否横向溢出、首页分隔线是否只有一条、搜索框宽度与下拉交互。
+- 改动视觉时，分别检查桌面端和约 390px 宽的手机端，检查亮色/暗色主题、是否横向溢出、首页分隔线是否只有一条、页脚在手机端是否三行居中且桌面端保持单行、搜索框宽度与下拉交互。
 - 改动搜索逻辑时，确认首页仍输出 `index.json`（`outputs.home` 包含 `JSON`），并在浏览器中实际输入关键词验证；参考实现是 `assets/js/inline-search.js`，保持无第三方依赖。
 - 改动统计相关代码时，先做生产构建并确认页面引用的是本站的 `goatcounter-count.<hash>.js`，再用浏览器实测该脚本返回 200 且 `goatcounter.com/count` 请求返回 200。不要通过连续请求 `TOTAL.json` 来验证即时变化；该接口有缓存。
 - 改动 `publish-issue.yml` 或 `issue_to_post.py` 时，先离线用样例事件 JSON 测试生成、更新、无变化三种情况，再检查 YAML 语法；需要时用测试 Issue 做端到端验证，验证后删除测试文章、测试提交内容和测试 Issue。不要留下测试文章。

@@ -4,7 +4,6 @@ date: 2026-12-27T20:00:00+08:00
 draft: false
 summary: "欢迎。"
 tags: ["随笔"]
-categories: ["博客"]
 ---
 
 这是 SplayTree1212 的个人博客。

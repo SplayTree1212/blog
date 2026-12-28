@@ -607,6 +607,7 @@ details.toc {
     font-size: 0.78rem;
     color: var(--secondary);
     opacity: 0.95;
+    text-align: center;
 }
 
 .footer a {
@@ -616,6 +617,11 @@ details.toc {
 
 .footer a:hover {
     color: var(--accent-strong);
+}
+
+.footer-part + .footer-part::before {
+    content: "·";
+    margin-inline-end: 0.28em;
 }
 
 .top-link {
@@ -677,6 +683,20 @@ details.toc {
 
     .friend-links {
         grid-template-columns: 1fr;
+    }
+
+    .footer {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .footer-part {
+        white-space: nowrap;
+    }
+
+    .footer-part + .footer-part::before {
+        content: none;
     }
 }
 
@@ -981,35 +1001,6 @@ details.toc {
     color: var(--accent-strong);
 }
 
-.side-cats {
-    display: flex;
-    flex-direction: column;
-    gap: 0.1rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.side-cats a {
-    display: flex;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 0.3rem 0;
-    font-size: 0.93rem;
-    color: var(--primary);
-    text-decoration: none;
-}
-
-.side-cats a:hover {
-    color: var(--accent-strong);
-}
-
-.side-count {
-    font-size: 0.82rem;
-    color: var(--secondary);
-    font-variant-numeric: tabular-nums;
-}
-
 .side-tags {
     display: flex;
     flex-wrap: wrap;
@@ -1151,4 +1142,3 @@ details.toc {
         padding: 1.15rem 0;
     }
 }
-

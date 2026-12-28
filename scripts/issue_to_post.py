@@ -7,7 +7,6 @@ publication time is taken when the workflow runs (Asia/Shanghai).
 Optional header lines at the top of the issue body:
   slug: my-post          (lowercase letters, digits, hyphens; sets the URL)
   tags: 随笔, 技术
-  categories: 博客
   summary: 一句话摘要
 """
 import json
@@ -41,7 +40,7 @@ def parse_body(body):
                 break
             i += 1
             continue
-        match = re.match(r"^(slug|tags|categories|summary)\s*[:：]\s*(.*)$", line, re.I)
+        match = re.match(r"^(slug|tags|summary)\s*[:：]\s*(.*)$", line, re.I)
         if not match:
             break
         meta[match.group(1).lower()] = match.group(2).strip()
@@ -81,7 +80,6 @@ def main():
     if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug):
         slug = ""
     tags = split_list(meta.get("tags", ""))
-    categories = split_list(meta.get("categories", "")) or ["博客"]
     summary = meta.get("summary", "").strip()
     if not summary:
         plain = plain_text(body_md)
@@ -111,7 +109,6 @@ def main():
     if slug:
         front.append(f"slug: {yq(slug)}")
     front.append(f"tags: {json.dumps(tags, ensure_ascii=False)}")
-    front.append(f"categories: {json.dumps(categories, ensure_ascii=False)}")
     front.append("---")
     content = "\n".join(front) + "\n\n" + body_md
 

@@ -14,6 +14,10 @@ buildFuture: false
 buildExpired: false
 mainsections: ["posts"]
 
+# Only tags are used as a taxonomy; categories were intentionally removed.
+taxonomies:
+  tag: tags
+
 pagination:
   pagerSize: 10
 

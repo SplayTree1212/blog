@@ -6,13 +6,13 @@ SplayTree1212 的个人博客：https://splaytree1212.github.io/blog/
 
 ## 已具备的功能
 
-- 文章、归档、标签、分类、关于、友链
+- 文章、归档、标签、关于、友链
 - 站内搜索（页面顶部搜索框，即输即搜，直接进入文章）
 - RSS、sitemap、robots.txt
 - 响应式布局与深色模式
 - 评论区使用 giscus（已启用，基于 GitHub Discussions）
 - 访问统计使用 GoatCounter（已启用）
-- 页脚 “Co-created with DeepSeek”
+- 页脚 “Co-created with DeepSeek”，手机端三行居中显示
 
 ## 目录结构
 
@@ -24,14 +24,14 @@ content/
   archives.md         归档页（layout: archives）
   links.md            友链页
   tags/_index.md      标签页标题
-  categories/_index.md  分类页标题
 layouts/
   baseof.html         页面骨架（顶部搜索、全站两栏布局与侧边栏）
   home.html           首页文章列表
   _partials/
     site_search.html  顶部搜索框
-    home_sidebar.html 全站右侧栏（分类、最常用 10 个标签、统计、关于）
+    home_sidebar.html 全站右侧栏（最常用 10 个标签、统计、关于）
     comments.html     giscus 评论区
+    footer.html       页脚模板（站点级覆盖，手机端三行居中）
     extend_head.html  GoatCounter 统计加载模板（本地脚本，仅生产构建）
   _shortcodes/friend-links.html  友链卡片短代码
 assets/
@@ -64,13 +64,12 @@ themes/PaperMod       PaperMod 主题（Git 子模块，固定到 2ede2cd）
 ```text
 slug: my-post
 tags: 随笔, 技术
-categories: 博客
 summary: 列表里的一句话摘要
 ```
 
   - `slug` 只支持小写字母、数字和连字符，决定文章链接；默认是 `issue-<编号>`。
   - `tags` 支持英文逗号、中文逗号或顿号分隔；不写则没有标签。
-  - `categories` 不写时默认为“博客”。
+  - 站点不使用分类，Issue 头部只识别 `slug`、`tags`、`summary`，不要写 `categories`。
   - `summary` 不写时自动取正文前 80 个字。
 - 只处理 SplayTree1212 / antong1212 两个账号创建的 Issue。仓库是公开的，Issue 在发布前也是公开可见的。
 - 该流程依赖 `.github/workflows/publish-issue.yml` 与 `scripts/issue_to_post.py`。
@@ -91,11 +90,12 @@ date: 2026-12-27T20:00:00+08:00
 draft: false
 summary: "列表和搜索结果里显示的一句话摘要"
 tags: ["标签"]
-categories: ["分类"]
 ---
 
 正文……
 ```
+
+站点只使用标签，不使用分类，front matter 不需要写 `categories`。
 
 ### 本地写作（可选）
 
@@ -126,7 +126,7 @@ categories: ["分类"]
       description: "江有汜的个人博客"
 ```
 
-友链页内容在 `content/links.md`，卡片由 `layouts/_shortcodes/friend-links.html` 渲染；菜单项在 `languages.zh.menu.main` 的 `links` 条目。顶栏导航已清空，只保留站点名、主题切换和顶部搜索框。页面入口在右侧栏中：分类、“标签 / 全部”、关于、友链、RSS、GitHub；归档页仍可直接访问 `/archives/`。
+友链页内容在 `content/links.md`，卡片由 `layouts/_shortcodes/friend-links.html` 渲染。顶栏导航已清空，只保留站点名、主题切换和顶部搜索框。页面入口在右侧栏中：“标签 / 全部”、关于、友链、RSS、GitHub；归档页仍可直接访问 `/archives/`。
 
 ## 修改外观
 
@@ -134,8 +134,9 @@ categories: ["分类"]
 
 - 顶部 `:root` 与 `:root[data-theme="dark"]` 是亮色/暗色设计变量（背景、文字、强调色 `--accent`、圆角 `--radius`、阴影、字体）。
 - 全站两栏（左侧页面内容、右侧栏）、侧边栏、顶部搜索框、导航、文章正文排版、友链卡片、页脚等样式都在这个文件里，搜索框与正文左对齐。
-- 两栏骨架在 `layouts/baseof.html`：左侧是各页面内容（首页文章列表在 `layouts/home.html`），右侧是 `layouts/_partials/home_sidebar.html`，包含分类、按使用频率排序的前 10 个标签、统计与关于；顶部搜索框在 `layouts/_partials/site_search.html`，搜索逻辑在 `assets/js/inline-search.js`。搜索索引来自首页输出的 `index.json`，新增文章后自动更新。
+- 两栏骨架在 `layouts/baseof.html`：左侧是各页面内容（首页文章列表在 `layouts/home.html`），右侧是 `layouts/_partials/home_sidebar.html`，包含按使用频率排序的前 10 个标签、统计与关于；顶部搜索框在 `layouts/_partials/site_search.html`，搜索逻辑在 `assets/js/inline-search.js`。搜索索引来自首页输出的 `index.json`，新增文章后自动更新。
 - 站点标题在 `hugo.yaml` 的 `title`；友链数据在 `params.friendLinks`；页脚文字在 `params.footer.text`；站点图标在 `static/`。
+- 页脚模板已在 `layouts/_partials/footer.html` 做站点级覆盖：桌面端单行居中并用中点分隔，手机端（≤768px）把版权、Co-created with DeepSeek、Powered by Hugo & PaperMod 三段各显示一行并居中。覆盖文件中的其余脚本沿用主题实现，升级主题时要对照主题同名文件同步。
 - 主题自带的样式没有被修改，升级主题不会覆盖本项目的定制样式。
 
 ## 本地预览

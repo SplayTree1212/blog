@@ -1,10 +1,7 @@
 {{- $posts := where site.RegularPages "Section" "posts" -}}
 {{- $postCount := len $posts -}}
-{{- $categories := slice -}}
-{{- with site.Taxonomies.categories -}}{{- $categories = .ByCount -}}{{- end -}}
 {{- $tags := slice -}}
 {{- with site.Taxonomies.tags -}}{{- $tags = .ByCount -}}{{- end -}}
-{{- $catTotal := len $categories -}}
 {{- $tagTotal := len $tags -}}
 {{- $days := 0 -}}
 {{- with site.Params.startDate -}}
@@ -20,16 +17,6 @@
   {{- end -}}
 {{- end -}}
 <aside class="home-sidebar" aria-label="侧边栏">
-  {{- if $categories }}
-  <section class="side-block">
-    <h2 class="side-title">分类</h2>
-    <ul class="side-cats">
-      {{- range $categories }}
-      <li><a href="{{ .Page.RelPermalink }}"><span>{{ .Page.LinkTitle }}</span><span class="side-count">{{ .Count }}</span></a></li>
-      {{- end }}
-    </ul>
-  </section>
-  {{- end }}
   <section class="side-block">
     <div class="side-head">
       <h2 class="side-title">标签</h2>
@@ -49,7 +36,6 @@
     <h2 class="side-title">统计</h2>
     <dl class="side-stats">
       <div><dt>文章</dt><dd>{{ $postCount }} 篇</dd></div>
-      <div><dt>分类</dt><dd>{{ $catTotal }} 个</dd></div>
       <div><dt>标签</dt><dd>{{ $tagTotal }} 个</dd></div>
       {{- with site.Params.goatcounter.code }}
       <div><dt>累计阅读</dt><dd><span id="gc-total-views" title="来自 GoatCounter，构建时更新">{{ $reads }}</span></dd></div>
