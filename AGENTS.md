@@ -88,7 +88,7 @@
 - **搜索**：搜索框在页头下方，桌面宽度与内容区一致（1080px）；输入即搜，结果在下拉框中显示，不跳独立搜索页。快捷键 `/` 聚焦，方向键选择，Enter 打开，Esc 或点击外部关闭。旧 `content/search.md` 与 `/search/` 页面已删除，不要恢复。
 - **两栏布局**：全站左侧是页面内容，右侧栏由 `home_sidebar.html` 渲染，依次是前 10 个标签、统计、关于与入口链接。首页文章列表在 `layouts/home.html`。
 - **分类已删除**：站点只使用标签（`hugo.yaml` 的 `taxonomies` 只保留 `tag: tags`），不生成分类页面，右侧栏和统计中没有分类，文章不写 `categories`，Issue 发布脚本也不再生成分类。不要重新加回分类，也不要恢复默认的“博客”分类。
-- **累计阅读**：必须是构建时写入页面的静态数字，读取 `hugo.Data.goatcounter.total`。部署工作流在每次构建时（含每 6 小时定时任务）拉取数字并写入本次构建工作目录的 `data/goatcounter.json`，失败时沿用仓库里的旧快照。不要改回浏览器端异步读取计数接口（在用户的浏览器环境里这类请求会失败，页面曾只显示“—”）。统计口径是 GoatCounter 的 visit：默认同一设备/浏览器对同一路径 8 小时内只算一次，刷新不会累加；如需每次加载都计数，需要在 GoatCounter 后台 Settings → Data collection 关闭 Sessions。
+- **累计阅读**：必须是构建时写入页面的静态数字，读取 `hugo.Data.goatcounter.total`。部署工作流在每次构建时（含每小时定时任务）拉取数字并写入本次构建工作目录的 `data/goatcounter.json`，失败时沿用仓库里的旧快照。不要改回浏览器端异步读取计数接口（在用户的浏览器环境里这类请求会失败，页面曾只显示“—”）。统计口径是每次页面加载/刷新都计数：`layouts/_partials/extend_head.html` 通过 `data-goatcounter-settings='{"no_onload": true}'` 关闭自动触发，并在脚本 `onload` 时手动调用 `window.goatcounter.count({ no_session: true })`，向 GoatCounter 发送带 `ns=true` 的上报，跳过默认的 8 小时会话去重；不要改回自动的会话计数（用户明确要求每次刷新都加一）。该数字是累计页面加载次数，不是独立访客数。
 - **首页**：没有 hero（`homeInfoParams` 已删除），直接显示文章列表和分页；首页文章列表无卡片、采用带底边线的简洁列表样式。
 - **移动端**：`max-width: 960px` 以下为单栏，侧栏排在文章内容之后，页面不能横向溢出。首页最后一条文章的底边线与右侧栏顶边线只能保留一条，已有 `.home-posts + .home-sidebar` 的移动端规则，改样式时不要弄回双线。
 - **页脚**：文字固定为 `Co-created with DeepSeek`，由 `params.footer.text` 配置，保留。页脚由版权、页脚文字、Powered by Hugo & PaperMod 三段组成：桌面端单行居中并用中点分隔，手机端（`max-width: 768px`）三段各占一行并居中。页脚模板已站点级覆盖到 `layouts/_partials/footer.html`；除页脚结构外，其余脚本需与主题同名文件保持同步。
@@ -152,7 +152,7 @@ tags: ["随笔"]
 
 ### 部署工作流
 
-`.github/workflows/deploy.yml` 在以下情况运行：推送到 `main`、手动 `workflow_dispatch`、每 6 小时的定时任务（cron `0 */6 * * *`）。流程为：安装 Hugo extended `0.173.1` → 递归检出含 PaperMod 子模块的代码 → 配置 Pages → 用带唯一日期范围的请求拉取 GoatCounter 全站累计数并写入构建目录的 `data/goatcounter.json` → 执行 `hugo --gc --minify` → 上传并部署 Pages。
+`.github/workflows/deploy.yml` 在以下情况运行：推送到 `main`、手动 `workflow_dispatch`、每小时的定时任务（cron `0 * * * *`）。流程为：安装 Hugo extended `0.173.1` → 递归检出含 PaperMod 子模块的代码 → 配置 Pages → 用带唯一日期范围的请求拉取 GoatCounter 全站累计数并写入构建目录的 `data/goatcounter.json` → 执行 `hugo --gc --minify` → 上传并部署 Pages。
 
 - 工作流没有写仓库权限，拉取到的累计阅读只用于本次构建，不会提交回仓库；仓库中的 `data/goatcounter.json` 是供失败时回退的最近提交快照。
 - 构建时设置了 `HUGO_ENVIRONMENT=production` 和 `TZ=Asia/Shanghai`；Hugo 版本在 `env.HUGO_VERSION` 中统一设置。
@@ -163,8 +163,8 @@ tags: ["随笔"]
 
 - 站点代码 `splaytree1212`，后台：https://splaytree1212.goatcounter.com 。统计脚本本体是 `assets/js/vendor/goatcounter-count.js`（官方 `public/count.js` 的副本，ISC 许可，来源与哈希见同目录 `README.md`），由 `layouts/_partials/extend_head.html` 在生产构建时通过 Hugo Pipes 加载；本地 `hugo server` 不加载。
 - 不要改回 `https://gc.zgo.at/count.js`：当前网络直连该域名会超时，脚本不执行，访问就不会被统计。脚本读取 `data-goatcounter` 属性，上报到 `https://splaytree1212.goatcounter.com/count`。改 GoatCounter 站点代码时，上报地址会随 `params.goatcounter.code` 改变，部署工作流里的计数接口 URL 也要同步修改。
-- 统计口径：GoatCounter 默认按“访问”而不是页面加载次数计数。它用站点、User-Agent 和 IP 生成会话，默认同一路径 8 小时内只算一次，刷新或再次打开不增加。如果用户要求每次加载都计数，需要在 GoatCounter 后台 **Settings → Data collection** 关闭 **Sessions**；这是账号侧设置，修改前先和用户确认。
-- 工作流读取公开计数接口 `TOTAL.json` 中的 `count`（请求形式为 `TOTAL.json?end=<远未来日期>`，原因见下一条）。该字段是累计访问次数，不是每次页面加载数，也不等同于独立访客数；只有关闭 Sessions 后才更接近逐次页面访问数。GoatCounter 设置中的 “Allow adding visitor counts on your website” 必须开启（当前已开启）。
+- 统计口径：本站按每次页面加载计数。GoatCounter 默认按“访问”计数（用站点、User-Agent 和 IP 生成会话，同一路径 8 小时内只算一次），但本站的模板关闭了 count.js 自动触发并在 `onload` 中手动上报 `no_session: true`（请求带 `ns=true`），后端会把每次加载都当作首次访问，因此每次刷新或加载都会加一，无需改 GoatCounter 后台的 Sessions 设置。用户明确要求这种逐次计数；不要改回自动的 visit 计数，也不要移除 `no_session`。
+- 工作流读取公开计数接口 `TOTAL.json` 中的 `count`（请求形式为 `TOTAL.json?end=<远未来日期>`，原因见下一条）。本站的上报都带 `ns=true`，所以该字段是累计页面加载次数，不是独立访客数。GoatCounter 设置中的 “Allow adding visitor counts on your website” 必须开启（当前已开启）。
 - 公开计数接口有缓存：官方文档称最多约 4 小时；[GoatCounter issue #945](https://github.com/arp242/goatcounter/issues/945) 报告，反复请求同一个缓存键时，旧结果可能被持续返回，远超 4 小时。GoatCounter 源码中该接口的缓存键只包含站点、路径、扩展名、`start` 和 `end`，随机 cache-buster 参数不起作用。部署工作流因此请求 `TOTAL.json?end=<远未来随机日期>`：结束日期在未来时统计仍是从开始到现在的全站累计数，但每次运行都会使用新的缓存键并取到最新值。不要改回不带参数的 `TOTAL.json`；排查时也不要连续请求同一个计数地址，否则会继续命中旧缓存。`count` 是带千位分隔符的格式化字符串（如 `1,234`），解析前要先去掉非数字字符。新访问在下一次构建前不显示属于正常现象。
 - 访客浏览器仍必须成功加载本站的 `count.js` 并向 GoatCounter 上报成功，访问才会被记录；广告拦截器、隐私扩展或网络拦截可能阻止上报。页面上的数字本身是构建时静态写入的，不依赖访客浏览器请求 `TOTAL.json`。
 - 更换 GoatCounter 站点时，要同时修改 `hugo.yaml` 的 `params.goatcounter.code`、部署工作流里的计数接口 URL，并确认新站点的计数展示设置已开启；`count.js` 是通用脚本，不需要改。

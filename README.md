@@ -176,7 +176,7 @@ git submodule update --init --recursive
 
 ## 部署
 
-推送到 `main`、手动运行或定时任务（每 6 小时）会触发 `.github/workflows/deploy.yml`：下载固定版本 Hugo → 拉取 GoatCounter 累计阅读数写入 `data/goatcounter.json` → 构建 → 通过 GitHub Pages 官方动作上传并部署。仓库 Settings → Pages → Source 已设置为 GitHub Actions。站点地址为 https://splaytree1212.github.io/blog/ 。
+推送到 `main`、手动运行或定时任务（每小时）会触发 `.github/workflows/deploy.yml`：下载固定版本 Hugo → 拉取 GoatCounter 累计阅读数写入 `data/goatcounter.json` → 构建 → 通过 GitHub Pages 官方动作上传并部署。仓库 Settings → Pages → Source 已设置为 GitHub Actions。站点地址为 https://splaytree1212.github.io/blog/ 。
 
 工作流使用 `actions/checkout@v7`、`actions/configure-pages@v6`、`actions/upload-pages-artifact@v5`、`actions/deploy-pages@v5`，并用 `submodules: recursive` 拉取 PaperMod。升级 Hugo 只需修改工作流中的 `HUGO_VERSION`。
 
@@ -192,9 +192,9 @@ git submodule update --init --recursive
 
 已启用。`hugo.yaml` 中 `params.goatcounter.code` 为 `splaytree1212`，统计后台：https://splaytree1212.goatcounter.com 。统计脚本由本站托管（`assets/js/vendor/goatcounter-count.js`，来自 GoatCounter 官方，ISC 许可），加载模板是 `layouts/_partials/extend_head.html`，只在生产构建中输出，本地 `hugo server` 不触发统计。上报地址仍是 `https://splaytree1212.goatcounter.com/count`；不使用官方的 `https://gc.zgo.at/count.js` 外链，是因为该域名在部分网络会连接超时（本项目开发环境已复现），脚本无法执行，访问就不会被统计。
 
-GoatCounter 默认按“访问”而不是“页面加载次数”计数：同一设备（同一浏览器和网络出口）对同一篇文章，8 小时内只算一次，刷新或再次打开不会增加。如果希望每次打开都计数，在 GoatCounter 后台 Settings → Data collection 关闭 Sessions 选项。被广告拦截器或隐私扩展拦掉的访问仍可能不计入。
+GoatCounter 默认按“访问”而不是页面加载次数计数：同一设备（同一浏览器和网络出口）对同一篇文章，8 小时内只算一次，刷新或再次打开不会增加。本站已改为**每次页面加载都计数**：`layouts/_partials/extend_head.html` 关闭了 count.js 的自动触发，在脚本加载完成后手动调用 `window.goatcounter.count({ no_session: true })`，每次加载或刷新页面都会向 GoatCounter 上报一次并加一，不受 8 小时会话去重影响，也不需要改动 GoatCounter 后台的 Sessions 设置。因此该数字是累计页面加载次数，不是独立访客数。被广告拦截器或隐私扩展拦掉的访问仍可能不计入。
 
-右侧栏的“累计阅读”在 GitHub Actions 构建时从 GoatCounter 的公开计数接口 `https://splaytree1212.goatcounter.com/counter/TOTAL.json` 获取并直接写入页面，不依赖访客浏览器访问该接口。工作流每 6 小时运行一次，推送新内容时也会运行，因此新访问要等下一次构建后才显示；拉取失败时沿用仓库中上一次提交的值（`data/goatcounter.json`，所以本地没有网络也能看到最近一次的数字）。
+右侧栏的“累计阅读”在 GitHub Actions 构建时从 GoatCounter 的公开计数接口 `https://splaytree1212.goatcounter.com/counter/TOTAL.json` 获取并直接写入页面，不依赖访客浏览器访问该接口。工作流每小时运行一次，推送新内容时也会运行，因此新访问要等下一次构建后才显示；拉取失败时沿用仓库中上一次提交的值（`data/goatcounter.json`，所以本地没有网络也能看到最近一次的数字）。页面上的数字是构建时的静态快照，刷新页面会新增一次访问计数，但数字本身要等下一次构建完成并重新加载页面才会变化。
 
 GoatCounter 的公开计数接口有缓存（文档约 4 小时），而且反复请求同一个缓存键时，旧结果可能持续被返回，远超 4 小时（见 GoatCounter issue #945）。该接口的缓存键包含 `start` 和 `end` 两个日期参数，所以工作流请求时带了一个远未来的随机 `end` 日期：所有访问都早于这个结束日期，结果仍是全站累计数，但每次构建都会使用新的缓存键，从而拿到最新值。排查时不要连续请求同一个计数地址，否则旧缓存可能一直被命中。该功能需要 GoatCounter 设置中的 “Allow adding visitor counts on your website” 处于开启状态（已开启）。如需更换站点，在 GoatCounter 注册新站点并修改 `hugo.yaml` 的 `code`、部署工作流中的计数接口 URL，并确认该设置已开启。
 
