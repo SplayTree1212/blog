@@ -93,7 +93,6 @@ params:
     mapping: "pathname"
     strict: "0"
     reactionsEnabled: "1"
-    theme: "preferred_color_scheme"
     lang: "zh-CN"
 
   # GoatCounter analytics. Fill code (the subdomain) to enable.

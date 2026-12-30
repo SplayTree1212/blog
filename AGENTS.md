@@ -93,7 +93,7 @@
 - **移动端**：`max-width: 960px` 以下为单栏，侧栏排在文章内容之后，页面不能横向溢出。首页最后一条文章的底边线与右侧栏顶边线只能保留一条，已有 `.home-posts + .home-sidebar` 的移动端规则，改样式时不要弄回双线。
 - **页脚**：文字固定为 `Co-created with DeepSeek`，由 `params.footer.text` 配置，保留。页脚由版权、页脚文字、Powered by Hugo & PaperMod 三段组成：桌面端单行居中并用中点分隔，手机端（`max-width: 768px`）三段各占一行并居中。页脚模板已站点级覆盖到 `layouts/_partials/footer.html`；除页脚结构外，其余脚本需与主题同名文件保持同步。
 - **友链**：数据在 `hugo.yaml` 的 `params.friendLinks`，卡片由 `friend-links.html` 短代码渲染；`content/links.md` 只保留短代码，不要恢复引导语或写死卡片。
-- **评论**：使用 giscus，且跟随站点亮暗主题切换。`hugo.yaml` 的 `params.giscus` 已填入仓库 ID 与 GitHub Discussions 分类 ID（与站点文章分类无关）；不要改成其他评论系统。
+- **评论**：使用 giscus，且跟随站点亮暗主题切换。`hugo.yaml` 的 `params.giscus` 已填入仓库 ID 与 GitHub Discussions 分类 ID（与站点文章分类无关）；不要改成其他评论系统。`layouts/_partials/comments.html` 会先读取当前 `html[data-theme]`，再用该主题动态创建 giscus 脚本；不要改回静态 `data-theme="preferred_color_scheme"`，否则深色页面首次加载会按系统主题显示浅色评论区（只有手动切换一次后才会同步）。主题切换通过 postMessage 同步，`hugo.yaml` 中不再需要 `params.giscus.theme`。
 - **统计**：GoatCounter 只在生产构建且配置了 `params.goatcounter.code` 时启用；脚本本体是 `assets/js/vendor/goatcounter-count.js`，通过 Hugo Pipes 加指纹后从本站加载，不得改回 `gc.zgo.at/count.js` 外链（该域名在当前网络会超时，导致脚本不执行、访问不计入）。脚本仍向 `https://<code>.goatcounter.com/count` 上报。
 - **编辑入口**：`hugo.yaml` 的 `params.editPost.disabled: true`，对所有访客隐藏文章页的“编辑此页”。用户希望将来只有 GitHub 登录用户为 `SplayTree1212` 或 `antong1212` 时才显示；静态站点无法直接读取 GitHub 登录态，在接入真实的 GitHub 登录判断前不要取消隐藏，也保持登录状态说明属实。若以后恢复显示，手机上要让该入口单独占一行，不能把“编辑此页”从词中间折行。
 - **语言与风格**：界面文案和内容全部为简体中文，`enableEmoji: false`，任何 UI 都不使用 emoji。

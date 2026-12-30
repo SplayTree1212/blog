@@ -182,7 +182,7 @@ git submodule update --init --recursive
 
 ## 评论（giscus）
 
-已启用。仓库已开启 Discussions，giscus App 已安装并仅授权本仓库，`hugo.yaml` 的 `params.giscus` 已填入仓库 ID 与 Announcements 分类 ID。评论区模板位于 `layouts/_partials/comments.html`，会跟随站点的亮/暗主题切换。
+已启用。仓库已开启 Discussions，giscus App 已安装并仅授权本仓库，`hugo.yaml` 的 `params.giscus` 已填入仓库 ID 与 Announcements 分类 ID。评论区模板位于 `layouts/_partials/comments.html`：脚本先读取当前站点主题，再按该主题动态加载 giscus，因此首次加载就与站点一致，不依赖系统主题偏好；切换站点亮暗时再通过 postMessage 同步。不要再配置 `params.giscus.theme: preferred_color_scheme`。
 
 - 读者需要登录 GitHub 才能评论。
 - giscus.app 的脚本在部分网络环境下加载可能较慢或无法访问，不影响文章正文。
