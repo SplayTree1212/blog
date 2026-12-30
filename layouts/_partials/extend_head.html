@@ -1,3 +1,23 @@
+{{- /* Whole site follows the system color scheme. The header toggle is only a
+       temporary preview for the current page and must not persist a preference. */ -}}
+<script>
+  (function () {
+    var root = document.documentElement;
+    var media = window.matchMedia("(prefers-color-scheme: dark)");
+    function applySystemTheme() {
+      root.dataset.theme = media.matches ? "dark" : "light";
+    }
+    try {
+      localStorage.removeItem("pref-theme");
+    } catch (e) {}
+    applySystemTheme();
+    if (media.addEventListener) {
+      media.addEventListener("change", applySystemTheme);
+    } else if (media.addListener) {
+      media.addListener(applySystemTheme);
+    }
+  })();
+</script>
 {{- /* GoatCounter analytics. count.js is self-hosted; see assets/js/vendor/README.md. */ -}}
 {{- if hugo.IsProduction -}}
   {{- with site.Params.goatcounter -}}

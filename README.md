@@ -142,11 +142,12 @@ tags: ["标签"]
 所有视觉定制集中在 `assets/css/extended/custom.css`：
 
 - 顶部 `:root` 与 `:root[data-theme="dark"]` 是亮色/暗色设计变量（背景、文字、强调色 `--accent`、圆角 `--radius`、阴影、字体）。
+- 整站默认并始终跟随系统的亮色/暗色模式：`layouts/_partials/extend_head.html` 在页面加载时读取 `prefers-color-scheme`，并监听其变化实时切换，系统主题改变时不需要刷新页面；旧的 `localStorage` 偏好 `pref-theme` 会被清除，不再作为主题来源。
 - 全站两栏（左侧页面内容、右侧栏）、侧边栏、顶部搜索框、导航、文章正文排版、友链卡片、页脚等样式都在这个文件里，搜索框与正文左对齐。
 - 两栏骨架在 `layouts/baseof.html`：左侧是各页面内容（首页文章列表在 `layouts/home.html`），右侧是 `layouts/_partials/home_sidebar.html`，包含按使用频率排序的前 10 个标签、统计与关于；顶部搜索框在 `layouts/_partials/site_search.html`，搜索逻辑在 `assets/js/inline-search.js`。搜索索引来自首页输出的 `index.json`，新增文章后自动更新。
 - 站点标题在 `hugo.yaml` 的 `title`；友链数据在 `params.friendLinks`；页脚文字在 `params.footer.text`；站点图标在 `static/`。
 - 页脚模板已在 `layouts/_partials/footer.html` 做站点级覆盖：桌面端单行居中并用中点分隔，手机端（≤768px）把版权、Co-created with DeepSeek、Powered by Hugo & PaperMod 三段各显示一行并居中。覆盖文件中的其余脚本沿用主题实现，升级主题时要对照主题同名文件同步。
-- 顶栏的明暗切换只有太阳/月亮图标，没有按钮底色或悬停光晕；悬停、点按只改变图标颜色，键盘聚焦时的描边保留。
+- 顶栏的明暗切换只有太阳/月亮图标，没有按钮底色或悬停光晕；悬停、点按只改变图标颜色，键盘聚焦时的描边保留。该按钮现在只用于当前页面的临时预览，不会写入 `localStorage`；刷新页面或打开新页面后会恢复跟随系统。
 - 文章页的“编辑此页”目前对所有访客隐藏（`hugo.yaml` 中 `params.editPost.disabled: true`）。若要只在登录 GitHub 且用户为 SplayTree1212 或 antong1212 时显示，需要额外接入 GitHub 登录（静态站点本身读不到 GitHub 登录态），目前未接入；以后恢复时，手机上应让该入口单独占一行，不要把“编辑此页”从词中间折断。
 - 主题自带的样式没有被修改，升级主题不会覆盖本项目的定制样式。
 
