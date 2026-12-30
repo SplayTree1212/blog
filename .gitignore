@@ -4,6 +4,10 @@ resources/
 .hugo_build.lock
 .tools/
 
+# Local-only project documentation (not pushed)
+/README.md
+/AGENTS.md
+
 # OS files
 Thumbs.db
 .DS_Store
