@@ -59,11 +59,11 @@
 | `content/tags/_index.md` | 标签页的标题。 |
 | `layouts/baseof.html` | 站点骨架：页头、顶部搜索、两栏网格、右侧栏、页脚。 |
 | `layouts/home.html` | 首页文章列表与分页。 |
-| `layouts/_partials/footer.html` | 站点级覆盖的页脚模板：版权、页脚文字与 Powered by 分段渲染，以支持手机端三行居中；其余脚本跟随主题实现。 |
+| `layouts/_partials/footer.html` | 站点级覆盖的页脚模板：版权、页脚文字与 Powered by 分段渲染，以支持手机端三行居中；主题切换脚本改为只临时切换且不保存偏好，其余脚本跟随主题实现。 |
 | `layouts/_partials/site_search.html` | 顶部搜索框模板。 |
 | `layouts/_partials/home_sidebar.html` | 全站右侧栏：按使用频率排序的前 10 个标签、统计、关于与入口链接。 |
 | `layouts/_partials/comments.html` | giscus 评论区，以及跟随主题切换的脚本。 |
-| `layouts/_partials/extend_head.html` | 生产环境的 GoatCounter 脚本加载模板（使用本站托管的 count.js）。 |
+| `layouts/_partials/extend_head.html` | 整站主题跟随初始化脚本（监听系统亮暗），以及生产环境的 GoatCounter 脚本加载模板（使用本站托管的 count.js）。 |
 | `layouts/_shortcodes/friend-links.html` | 友链卡片短代码。 |
 | `assets/css/extended/custom.css` | 所有视觉定制：亮暗变量、搜索框、两栏布局、侧边栏、文章列表与响应式样式。 |
 | `assets/js/inline-search.js` | 顶部即时搜索逻辑，无第三方依赖。 |
@@ -91,7 +91,7 @@
 - **累计阅读**：必须是构建时写入页面的静态数字，读取 `hugo.Data.goatcounter.total`。部署工作流在每次构建时（含每小时定时任务）拉取数字并写入本次构建工作目录的 `data/goatcounter.json`，失败时沿用仓库里的旧快照。不要改回浏览器端异步读取计数接口（在用户的浏览器环境里这类请求会失败，页面曾只显示“—”）。统计口径是每次页面加载/刷新都计数：`layouts/_partials/extend_head.html` 通过 `data-goatcounter-settings='{"no_onload": true}'` 关闭自动触发，并在脚本 `onload` 时手动调用 `window.goatcounter.count({ no_session: true })`，向 GoatCounter 发送带 `ns=true` 的上报，跳过默认的 8 小时会话去重；不要改回自动的会话计数（用户明确要求每次刷新都加一）。该数字是累计页面加载次数，不是独立访客数。
 - **首页**：没有 hero（`homeInfoParams` 已删除），直接显示文章列表和分页；首页文章列表无卡片、采用带底边线的简洁列表样式。
 - **移动端**：`max-width: 960px` 以下为单栏，侧栏排在文章内容之后，页面不能横向溢出。首页最后一条文章的底边线与右侧栏顶边线只能保留一条，已有 `.home-posts + .home-sidebar` 的移动端规则，改样式时不要弄回双线。
-- **页脚**：文字固定为 `Co-created with DeepSeek`，由 `params.footer.text` 配置，保留。页脚由版权、页脚文字、Powered by Hugo & PaperMod 三段组成：桌面端单行居中并用中点分隔，手机端（`max-width: 768px`）三段各占一行并居中。页脚模板已站点级覆盖到 `layouts/_partials/footer.html`；除页脚结构外，其余脚本需与主题同名文件保持同步。
+- **页脚**：文字固定为 `Co-created with DeepSeek`，由 `params.footer.text` 配置，保留。页脚由版权、页脚文字、Powered by Hugo & PaperMod 三段组成：桌面端单行居中并用中点分隔，手机端（`max-width: 768px`）三段各占一行并居中。页脚模板已站点级覆盖到 `layouts/_partials/footer.html`；除页脚结构外，其余脚本需与主题同名文件保持同步。其中主题切换脚本已按站点要求改为临时预览且不保存偏好（见主题切换条目），升级主题时不要还原成写入 `pref-theme` 的版本。
 - **友链**：数据在 `hugo.yaml` 的 `params.friendLinks`，卡片由 `friend-links.html` 短代码渲染；`content/links.md` 只保留短代码，不要恢复引导语或写死卡片。
 - **评论**：使用 giscus，且跟随站点亮暗主题切换。`hugo.yaml` 的 `params.giscus` 已填入仓库 ID 与 GitHub Discussions 分类 ID（与站点文章分类无关）；不要改成其他评论系统。`layouts/_partials/comments.html` 会先读取当前 `html[data-theme]`，再用该主题动态创建 giscus 脚本；不要改回静态 `data-theme="preferred_color_scheme"`，否则深色页面首次加载会按系统主题显示浅色评论区（只有手动切换一次后才会同步）。主题切换通过 postMessage 同步，`hugo.yaml` 中不再需要 `params.giscus.theme`。
 - **统计**：GoatCounter 只在生产构建且配置了 `params.goatcounter.code` 时启用；脚本本体是 `assets/js/vendor/goatcounter-count.js`，通过 Hugo Pipes 加指纹后从本站加载，不得改回 `gc.zgo.at/count.js` 外链（该域名在当前网络会超时，导致脚本不执行、访问不计入）。脚本仍向 `https://<code>.goatcounter.com/count` 上报。
@@ -167,6 +167,7 @@ tags: ["随笔"]
 - 工作流读取公开计数接口 `TOTAL.json` 中的 `count`（请求形式为 `TOTAL.json?end=<远未来日期>`，原因见下一条）。本站的上报都带 `ns=true`，所以该字段是累计页面加载次数，不是独立访客数。GoatCounter 设置中的 “Allow adding visitor counts on your website” 必须开启（当前已开启）。
 - 公开计数接口有缓存：官方文档称最多约 4 小时；[GoatCounter issue #945](https://github.com/arp242/goatcounter/issues/945) 报告，反复请求同一个缓存键时，旧结果可能被持续返回，远超 4 小时。GoatCounter 源码中该接口的缓存键只包含站点、路径、扩展名、`start` 和 `end`，随机 cache-buster 参数不起作用。部署工作流因此请求 `TOTAL.json?end=<远未来随机日期>`：结束日期在未来时统计仍是从开始到现在的全站累计数，但每次运行都会使用新的缓存键并取到最新值。不要改回不带参数的 `TOTAL.json`；排查时也不要连续请求同一个计数地址，否则会继续命中旧缓存。`count` 是带千位分隔符的格式化字符串（如 `1,234`），解析前要先去掉非数字字符。新访问在下一次构建前不显示属于正常现象。
 - 访客浏览器仍必须成功加载本站的 `count.js` 并向 GoatCounter 上报成功，访问才会被记录；广告拦截器、隐私扩展或网络拦截可能阻止上报。页面上的数字本身是构建时静态写入的，不依赖访客浏览器请求 `TOTAL.json`。
+- 常见拦截规则会直接屏蔽 GoatCounter：EasyPrivacy 的 `||goatcounter.com^$third-party` 会命中 uBlock Origin、AdGuard、Brave Shields、Safari 内容拦截器等，即使 `count.js` 由本站托管，上报请求仍可能失败（自托管脚本不能绕过，因为上报仍发往 `goatcounter.com`）。排查“访问不增加”时，先用无扩展的浏览器、无痕窗口或把 `goatcounter.com` 放行后交叉验证，再判断是构建、缓存还是访客环境问题。
 - 更换 GoatCounter 站点时，要同时修改 `hugo.yaml` 的 `params.goatcounter.code`、部署工作流里的计数接口 URL，并确认新站点的计数展示设置已开启；`count.js` 是通用脚本，不需要改。
 
 ### giscus 评论

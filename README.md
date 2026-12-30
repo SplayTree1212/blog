@@ -31,8 +31,8 @@ layouts/
     site_search.html  顶部搜索框
     home_sidebar.html 全站右侧栏（最常用 10 个标签、统计、关于）
     comments.html     giscus 评论区
-    footer.html       页脚模板（站点级覆盖，手机端三行居中）
-    extend_head.html  GoatCounter 统计加载模板（本地脚本，仅生产构建）
+    footer.html       页脚模板（站点级覆盖，手机端三行居中；主题切换仅临时预览）
+    extend_head.html  整站主题跟随脚本与 GoatCounter 加载模板（统计脚本仅生产构建）
   _shortcodes/friend-links.html  友链卡片短代码
 assets/
   js/inline-search.js 顶部搜索逻辑（读取 index.json）
@@ -146,7 +146,7 @@ tags: ["标签"]
 - 全站两栏（左侧页面内容、右侧栏）、侧边栏、顶部搜索框、导航、文章正文排版、友链卡片、页脚等样式都在这个文件里，搜索框与正文左对齐。
 - 两栏骨架在 `layouts/baseof.html`：左侧是各页面内容（首页文章列表在 `layouts/home.html`），右侧是 `layouts/_partials/home_sidebar.html`，包含按使用频率排序的前 10 个标签、统计与关于；顶部搜索框在 `layouts/_partials/site_search.html`，搜索逻辑在 `assets/js/inline-search.js`。搜索索引来自首页输出的 `index.json`，新增文章后自动更新。
 - 站点标题在 `hugo.yaml` 的 `title`；友链数据在 `params.friendLinks`；页脚文字在 `params.footer.text`；站点图标在 `static/`。
-- 页脚模板已在 `layouts/_partials/footer.html` 做站点级覆盖：桌面端单行居中并用中点分隔，手机端（≤768px）把版权、Co-created with DeepSeek、Powered by Hugo & PaperMod 三段各显示一行并居中。覆盖文件中的其余脚本沿用主题实现，升级主题时要对照主题同名文件同步。
+- 页脚模板已在 `layouts/_partials/footer.html` 做站点级覆盖：桌面端单行居中并用中点分隔，手机端（≤768px）把版权、Co-created with DeepSeek、Powered by Hugo & PaperMod 三段各显示一行并居中。其中主题切换脚本已按整站跟随系统的要求改为不保存偏好（只临时切换当前页面），其余脚本沿用主题实现；升级主题时要对照主题同名文件同步。
 - 顶栏的明暗切换只有太阳/月亮图标，没有按钮底色或悬停光晕；悬停、点按只改变图标颜色，键盘聚焦时的描边保留。该按钮现在只用于当前页面的临时预览，不会写入 `localStorage`；刷新页面或打开新页面后会恢复跟随系统。
 - 文章页的“编辑此页”目前对所有访客隐藏（`hugo.yaml` 中 `params.editPost.disabled: true`）。若要只在登录 GitHub 且用户为 SplayTree1212 或 antong1212 时显示，需要额外接入 GitHub 登录（静态站点本身读不到 GitHub 登录态），目前未接入；以后恢复时，手机上应让该入口单独占一行，不要把“编辑此页”从词中间折断。
 - 主题自带的样式没有被修改，升级主题不会覆盖本项目的定制样式。
@@ -183,7 +183,7 @@ git submodule update --init --recursive
 
 ## 评论（giscus）
 
-已启用。仓库已开启 Discussions，giscus App 已安装并仅授权本仓库，`hugo.yaml` 的 `params.giscus` 已填入仓库 ID 与 Announcements 分类 ID。评论区模板位于 `layouts/_partials/comments.html`：脚本先读取当前站点主题，再按该主题动态加载 giscus，因此首次加载就与站点一致，不依赖系统主题偏好；切换站点亮暗时再通过 postMessage 同步。不要再配置 `params.giscus.theme: preferred_color_scheme`。
+已启用。仓库已开启 Discussions，giscus App 已安装并仅授权本仓库，`hugo.yaml` 的 `params.giscus` 已填入仓库 ID 与 Announcements 分类 ID。评论区模板位于 `layouts/_partials/comments.html`：脚本先读取当前站点主题，再按该主题动态加载 giscus，因此首次加载就与站点一致，不会再用 giscus 自己的 `preferred_color_scheme` 去跟随系统；切换亮暗时再通过 postMessage 同步。不要再配置 `params.giscus.theme: preferred_color_scheme`。
 
 - 读者需要登录 GitHub 才能评论。
 - giscus.app 的脚本在部分网络环境下加载可能较慢或无法访问，不影响文章正文。
@@ -193,7 +193,7 @@ git submodule update --init --recursive
 
 已启用。`hugo.yaml` 中 `params.goatcounter.code` 为 `splaytree1212`，统计后台：https://splaytree1212.goatcounter.com 。统计脚本由本站托管（`assets/js/vendor/goatcounter-count.js`，来自 GoatCounter 官方，ISC 许可），加载模板是 `layouts/_partials/extend_head.html`，只在生产构建中输出，本地 `hugo server` 不触发统计。上报地址仍是 `https://splaytree1212.goatcounter.com/count`；不使用官方的 `https://gc.zgo.at/count.js` 外链，是因为该域名在部分网络会连接超时（本项目开发环境已复现），脚本无法执行，访问就不会被统计。
 
-GoatCounter 默认按“访问”而不是页面加载次数计数：同一设备（同一浏览器和网络出口）对同一篇文章，8 小时内只算一次，刷新或再次打开不会增加。本站已改为**每次页面加载都计数**：`layouts/_partials/extend_head.html` 关闭了 count.js 的自动触发，在脚本加载完成后手动调用 `window.goatcounter.count({ no_session: true })`，每次加载或刷新页面都会向 GoatCounter 上报一次并加一，不受 8 小时会话去重影响，也不需要改动 GoatCounter 后台的 Sessions 设置。因此该数字是累计页面加载次数，不是独立访客数。被广告拦截器或隐私扩展拦掉的访问仍可能不计入。
+GoatCounter 默认按“访问”而不是页面加载次数计数：同一设备（同一浏览器和网络出口）对同一篇文章，8 小时内只算一次，刷新或再次打开不会增加。本站已改为**每次页面加载都计数**：`layouts/_partials/extend_head.html` 关闭了 count.js 的自动触发，在脚本加载完成后手动调用 `window.goatcounter.count({ no_session: true })`，每次加载或刷新页面都会向 GoatCounter 上报一次并加一，不受 8 小时会话去重影响，也不需要改动 GoatCounter 后台的 Sessions 设置。因此该数字是累计页面加载次数，不是独立访客数。被广告拦截器或隐私扩展拦掉的访问仍可能不计入；EasyPrivacy 等规则会直接屏蔽 `goatcounter.com`（uBlock Origin、AdGuard、Brave Shields、Safari 内容拦截器等都会使用这类规则），即使 `count.js` 由本站托管，上报仍可能失败。排查时可先用无痕窗口或把 `goatcounter.com` 放行后访问验证。
 
 右侧栏的“累计阅读”在 GitHub Actions 构建时从 GoatCounter 的公开计数接口 `https://splaytree1212.goatcounter.com/counter/TOTAL.json` 获取并直接写入页面，不依赖访客浏览器访问该接口。工作流每小时运行一次，推送新内容时也会运行，因此新访问要等下一次构建后才显示；拉取失败时沿用仓库中上一次提交的值（`data/goatcounter.json`，所以本地没有网络也能看到最近一次的数字）。页面上的数字是构建时的静态快照，刷新页面会新增一次访问计数，但数字本身要等下一次构建完成并重新加载页面才会变化。
 
