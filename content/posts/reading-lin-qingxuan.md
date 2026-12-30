@@ -2,7 +2,7 @@
 title: "读林清玄"
 date: 2026-12-30T22:45:50+08:00
 draft: false
-summary: "读林清玄，关于文学与现实、诗意与当下、宗教与内心"
+summary: "文学与现实、诗意与当下、宗教与内心"
 tags: ["随记"]
 ShowToc: false
 ---
