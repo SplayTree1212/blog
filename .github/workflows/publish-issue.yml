@@ -22,17 +22,32 @@ jobs:
       (github.event.issue.user.login == 'SplayTree1212' ||
       github.event.issue.user.login == 'antong1212')
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HUGO_VERSION: "0.173.1"
+      HUGO_SHA256: "0cc7262712d5e0da6a391c2d50d5aad54c49a7a42cb5e26c34a0ff7621eb3ab7"
+      TZ: Asia/Shanghai
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          submodules: recursive
+      - name: Setup Hugo
+        uses: ./.github/actions/setup-hugo
+        with:
+          version: ${{ env.HUGO_VERSION }}
+          sha256: ${{ env.HUGO_SHA256 }}
       - name: Build post from issue
         id: build
         env:
           EVENT_PATH: ${{ github.event_path }}
         run: |
           python3 scripts/issue_to_post.py "$EVENT_PATH"
+      - name: Validate site build
+        if: steps.build.outputs.changed == 'true'
+        run: |
+          hugo --panicOnWarning --gc --destination "$RUNNER_TEMP/hugo-check"
       - name: Commit and push
         if: steps.build.outputs.changed == 'true'
         env:
@@ -46,8 +61,12 @@ jobs:
           git add -- "$POST_FILE"
           git commit -m "$COMMIT_MSG"
           for attempt in 1 2 3; do
-            if git pull --rebase origin main && git push; then
-              break
+            if git pull --rebase origin main; then
+              if git push; then
+                break
+              fi
+            else
+              git rebase --abort || true
             fi
             if [ "$attempt" -eq 3 ]; then
               exit 1

@@ -1,0 +1,27 @@
+name: Setup Hugo
+description: Install a pinned Hugo extended release with SHA256 verification
+
+inputs:
+  version:
+    description: Hugo version without the leading v
+    required: true
+  sha256:
+    description: SHA256 of the Linux 64-bit extended tarball
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Install Hugo
+      shell: bash
+      env:
+        HUGO_VERSION: ${{ inputs.version }}
+        HUGO_SHA256: ${{ inputs.sha256 }}
+      run: |
+        set -euo pipefail
+        curl -sSfL --retry 3 --retry-delay 5 --retry-connrefused -o "$RUNNER_TEMP/hugo.tar.gz" \
+          "https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_extended_${HUGO_VERSION}_Linux-64bit.tar.gz"
+        echo "${HUGO_SHA256}  $RUNNER_TEMP/hugo.tar.gz" | sha256sum -c -
+        tar -xzf "$RUNNER_TEMP/hugo.tar.gz" -C "$RUNNER_TEMP" hugo
+        sudo mv "$RUNNER_TEMP/hugo" /usr/local/bin/hugo
+        hugo version

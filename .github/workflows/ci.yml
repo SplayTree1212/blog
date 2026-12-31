@@ -1,0 +1,45 @@
+name: CI checks
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HUGO_VERSION: "0.173.1"
+      HUGO_SHA256: "0cc7262712d5e0da6a391c2d50d5aad54c49a7a42cb5e26c34a0ff7621eb3ab7"
+      HUGO_ENVIRONMENT: production
+      TZ: Asia/Shanghai
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Setup Hugo
+        uses: ./.github/actions/setup-hugo
+        with:
+          version: ${{ env.HUGO_VERSION }}
+          sha256: ${{ env.HUGO_SHA256 }}
+      - name: Run issue_to_post tests
+        run: python3 -m unittest discover -s scripts -p "test_*.py" -v
+      - name: Build with Hugo
+        run: |
+          hugo --gc --minify --panicOnWarning --baseURL "https://splaytree1212.github.io/blog/" --destination "$RUNNER_TEMP/public"

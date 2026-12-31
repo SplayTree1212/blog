@@ -8,6 +8,12 @@ Optional header lines at the top of the issue body:
   slug: my-post          (lowercase letters, digits, hyphens; sets the URL)
   tags: 随笔, 技术
   summary: 一句话摘要
+
+Once a post has been published, its URL slug is frozen: later edits keep the
+existing slug even if the issue header asks for a different one, because
+giscus comments match discussions by pathname. The generated front matter uses
+single-line JSON strings so the standard library can read it back; avoid
+rewriting it into YAML block scalars by hand.
 """
 import html
 import json
@@ -19,6 +25,7 @@ from pathlib import Path
 
 TZ = timezone(timedelta(hours=8))
 DEFAULT_BASE_URL = "https://splaytree1212.github.io/blog/"
+SLUG_RE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 
 
 def set_output(**kwargs):
@@ -89,8 +96,8 @@ def yq(value):
     return json.dumps(value, ensure_ascii=False)
 
 
-def read_base_url():
-    config = Path("hugo.yaml")
+def read_base_url(config_path=None):
+    config = Path(config_path) if config_path is not None else Path("hugo.yaml")
     if config.exists():
         match = re.search(r"^baseURL:\s*[\"']?([^\"'\s]+)", config.read_text(encoding="utf-8"), flags=re.M)
         if match:
@@ -100,36 +107,106 @@ def read_base_url():
     return DEFAULT_BASE_URL
 
 
-def front_matter_value(text, key):
+def build_post_url(base_url, slug, number):
+    # Mirrors Hugo's default permalink layout: /posts/<slug>/. If permalinks or
+    # uglyURLs are ever configured in hugo.yaml, update this helper as well.
+    return base_url.rstrip("/") + "/posts/" + (slug or f"issue-{number}") + "/"
+
+
+def front_matter_block(text):
     match = re.match(r"^---\s*\n(.*?)\n---\s*(?:\n|$)", text, flags=re.S)
-    if not match:
+    return match.group(1) if match else ""
+
+
+def front_matter_value(text, key):
+    block = front_matter_block(text)
+    if not block:
         return ""
-    value_match = re.search(rf"^{re.escape(key)}:\s*(.+)$", match.group(1), flags=re.M)
+    value_match = re.search(rf"^{re.escape(key)}:\s*(.+?)\s*$", block, flags=re.M)
     if not value_match:
         return ""
-    return value_match.group(1).strip().strip('"').strip("'")
+    raw = value_match.group(1).strip()
+    if raw.startswith('"'):
+        quoted = re.match(r'^("(?:[^"\\]|\\.)*")', raw)
+        if quoted:
+            try:
+                parsed = json.loads(quoted.group(1))
+            except ValueError:
+                parsed = None
+            if isinstance(parsed, str):
+                return parsed
+        return raw.strip('"')
+    if raw.startswith("'"):
+        quoted = re.match(r"^'((?:[^']|'')*)'", raw)
+        if quoted:
+            return quoted.group(1).replace("''", "'")
+        return raw.strip("'")
+    return re.sub(r"\s+#.*$", "", raw).strip().strip('"').strip("'")
 
 
 def slug_in_use(posts_dir, slug, current):
     for path in posts_dir.glob("*.md"):
-        if path == current:
+        if path == current or path.name.startswith("_"):
             continue
-        if path.stem == slug:
+        if path.stem.lower() == slug.lower():
             return path
         try:
             text = path.read_text(encoding="utf-8")
         except OSError:
             continue
-        match = re.match(r"^---\s*\n(.*?)\n---", text, flags=re.S)
-        if match and re.search(r"^slug:\s*[\"']?" + re.escape(slug) + r"[\"']?\s*$", match.group(1), flags=re.M):
+        block = front_matter_block(text)
+        if block and re.search(r"^slug:\s*[\"']?" + re.escape(slug) + r"[\"']?\s*$", block, flags=re.M | re.I):
             return path
     return None
 
 
-def main():
-    event_path = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("GITHUB_EVENT_PATH")
-    event = json.loads(Path(event_path).read_text(encoding="utf-8"))
-    issue = event["issue"]
+def choose_slug(meta, old, number, posts_dir, out_path):
+    if old is not None:
+        existing = front_matter_value(old, "slug").strip()
+        if existing.lower() in ("null", "~"):
+            existing = ""
+        kept = existing or f"issue-{number}"
+        if "slug" in meta:
+            requested = meta.get("slug", "").strip()
+            if requested.lower() != kept.lower():
+                print(
+                    f"::warning::Issue #{number}: slug changes are ignored after first publish "
+                    f"(keeping {kept!r}); published URLs must stay stable for comments."
+                )
+        return existing
+
+    raw_slug = meta.get("slug", "").strip().lower()
+    if not raw_slug:
+        return ""
+    slug = raw_slug if SLUG_RE.fullmatch(raw_slug) else ""
+    if not slug:
+        print(f"::warning::Invalid slug {raw_slug!r} in issue #{number}; using issue-{number} as the URL slug.")
+        return ""
+    conflict = slug_in_use(posts_dir, slug, out_path)
+    if conflict:
+        print(f"::warning::Slug {slug!r} in issue #{number} conflicts with {conflict}; using issue-{number} as the URL slug.")
+        return ""
+    return slug
+
+
+def load_issue(event_path):
+    path = Path(event_path)
+    try:
+        event = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        sys.exit(f"issue_to_post.py: cannot read event JSON {path}: {exc}")
+    issue = event.get("issue") if isinstance(event, dict) else None
+    if not isinstance(issue, dict) or not isinstance(issue.get("number"), int):
+        sys.exit(f"issue_to_post.py: {path} does not contain an issues event")
+    return issue
+
+
+def main(argv=None):
+    args = sys.argv[1:] if argv is None else list(argv)
+    event_path = args[0] if args else os.environ.get("GITHUB_EVENT_PATH")
+    if not event_path:
+        sys.exit("issue_to_post.py: missing event path argument or GITHUB_EVENT_PATH")
+    issue = load_issue(event_path)
     number = issue["number"]
     title = " ".join((issue.get("title") or "").split()) or f"无标题文章 {number}"
     meta, body_md = parse_body(issue.get("body") or "")
@@ -140,22 +217,7 @@ def main():
     is_new = not out_path.exists()
     old = out_path.read_text(encoding="utf-8") if not is_new else None
 
-    if "slug" in meta:
-        raw_slug = meta.get("slug", "").strip().lower()
-    elif old:
-        raw_slug = front_matter_value(old, "slug").strip().lower()
-    else:
-        raw_slug = ""
-    slug = raw_slug
-    if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug):
-        slug = ""
-    if raw_slug and not slug:
-        print(f"::warning::Invalid slug {raw_slug!r} in issue #{number}; using issue-{number} as the URL slug.")
-    if slug:
-        conflict = slug_in_use(posts_dir, slug, out_path)
-        if conflict:
-            print(f"::warning::Slug {slug!r} in issue #{number} conflicts with {conflict}; using issue-{number} as the URL slug.")
-            slug = ""
+    slug = choose_slug(meta, old, number, posts_dir, out_path)
 
     tags = split_list(meta.get("tags", ""))
     summary = meta.get("summary", "").strip()
@@ -185,7 +247,7 @@ def main():
     if changed:
         out_path.write_text(content, encoding="utf-8")
 
-    url = read_base_url() + "posts/" + (slug or f"issue-{number}") + "/"
+    url = build_post_url(read_base_url(), slug, number)
     set_output(file=str(out_path), changed=str(changed).lower(), is_new=str(is_new).lower(), url=url, commit_message=f"post: {title} (#{number})")
     print(f"issue #{number}: new={is_new} changed={changed} -> {out_path} ({url})")
 
