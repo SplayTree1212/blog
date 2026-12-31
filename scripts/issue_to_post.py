@@ -100,14 +100,14 @@ def read_base_url():
     return DEFAULT_BASE_URL
 
 
-def front_matter_date(text):
+def front_matter_value(text, key):
     match = re.match(r"^---\s*\n(.*?)\n---\s*(?:\n|$)", text, flags=re.S)
     if not match:
         return ""
-    date_match = re.search(r"^date:\s*(.+)$", match.group(1), flags=re.M)
-    if not date_match:
+    value_match = re.search(rf"^{re.escape(key)}:\s*(.+)$", match.group(1), flags=re.M)
+    if not value_match:
         return ""
-    return date_match.group(1).strip().strip('"').strip("'")
+    return value_match.group(1).strip().strip('"').strip("'")
 
 
 def slug_in_use(posts_dir, slug, current):
@@ -137,8 +137,15 @@ def main():
     posts_dir = Path("content/posts")
     out_path = posts_dir / f"issue-{number}.md"
     posts_dir.mkdir(parents=True, exist_ok=True)
+    is_new = not out_path.exists()
+    old = out_path.read_text(encoding="utf-8") if not is_new else None
 
-    raw_slug = meta.get("slug", "").strip().lower()
+    if "slug" in meta:
+        raw_slug = meta.get("slug", "").strip().lower()
+    elif old:
+        raw_slug = front_matter_value(old, "slug").strip().lower()
+    else:
+        raw_slug = ""
     slug = raw_slug
     if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug):
         slug = ""
@@ -156,10 +163,7 @@ def main():
         plain = plain_text(body_md)
         summary = plain[:80] + ("…" if len(plain) > 80 else "")
 
-    is_new = not out_path.exists()
-    old = out_path.read_text(encoding="utf-8") if not is_new else None
-
-    date = front_matter_date(old) if old else ""
+    date = front_matter_value(old, "date") if old else ""
     if not date:
         date = datetime.now(TZ).replace(microsecond=0).isoformat()
 
