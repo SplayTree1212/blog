@@ -3,7 +3,7 @@ title: "关于"
 summary: "关于 SplayTree1212 的个人博客"
 date: 2026-12-27T20:00:00+08:00
 draft: false
-hidemeta: true
+hideMeta: true
 comments: false
 ShowToc: false
 ShowBreadCrumbs: false

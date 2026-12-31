@@ -3,7 +3,7 @@ title: "友链"
 summary: "SplayTree1212 的友情链接"
 date: 2026-12-27T20:00:00+08:00
 draft: false
-hidemeta: true
+hideMeta: true
 comments: false
 ShowToc: false
 ShowBreadCrumbs: false

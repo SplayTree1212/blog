@@ -1,6 +1,6 @@
 ---
 title: "归档"
 layout: "archives"
-summary: "archives"
+summary: "按时间浏览全部文章"
 searchHidden: true
 ---

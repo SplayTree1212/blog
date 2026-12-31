@@ -11,6 +11,6 @@ tags: ["随笔"]
 ## 关于这个站点
 
 - 使用 [Hugo](https://gohugo.io/) 生成
-- 主题基于 [PaperMod](https://github.com/adityatelange/hugo-PaperMod) 做了少量定制
+- 主题基于 [PaperMod](https://github.com/adityatelange/hugo-PaperMod) 做了现代极简风格定制
 - 托管在 GitHub Pages
 - 支持站内搜索、标签与归档、RSS 与深色模式
