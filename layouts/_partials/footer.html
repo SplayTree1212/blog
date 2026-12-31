@@ -19,13 +19,7 @@
 {{- end }}
 
 {{- if (not site.Params.disableScrollToTop) }}
-<a href="#top" id="top-link" class="top-link hidden" aria-label="返回顶部" title="返回顶部 (Alt + G)" accesskey="g">
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-        stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevrons-up" aria-hidden="true">
-        <polyline points="17 11 12 6 7 11"></polyline>
-        <polyline points="17 18 12 13 7 18"></polyline>
-    </svg>
-</a>
+<a href="#top" id="top-link" class="top-link hidden" aria-label="返回顶部" title="返回顶部 (Alt + G)" accesskey="g">返回顶部</a>
 {{- end }}
 
 {{- partial "extend_footer.html" . }}
