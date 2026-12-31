@@ -459,6 +459,7 @@ details.toc {
 }
 
 .paginav {
+    gap: 16px;
     background: transparent;
     border: 0;
 }
@@ -934,8 +935,8 @@ details.toc {
     transition: color 0.18s ease;
 }
 
-.home-posts .post-entry:hover .entry-header h2,
-.home-posts .post-entry:focus-within .entry-header h2 {
+/* 仅悬停变色；返回首页时链接会保留焦点，键盘焦点用 :focus-visible 轮廓提示。 */
+.home-posts .post-entry:hover .entry-header h2 {
     color: var(--accent-strong);
 }
 
@@ -1134,6 +1135,10 @@ details.toc {
 
     .home-posts .entry-header h2 {
         font-size: 1.22rem;
+    }
+
+    .paginav {
+        gap: 12px;
     }
 
     .home-sidebar {
