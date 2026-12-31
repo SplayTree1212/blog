@@ -27,13 +27,15 @@ jobs:
     runs-on: ubuntu-latest
     env:
       HUGO_VERSION: "0.173.1"
+      HUGO_SHA256: "0cc7262712d5e0da6a391c2d50d5aad54c49a7a42cb5e26c34a0ff7621eb3ab7"
       HUGO_ENVIRONMENT: production
       TZ: Asia/Shanghai
     steps:
       - name: Install Hugo
         run: |
-          curl -sSfL -o "${{ runner.temp }}/hugo.tar.gz" \
+          curl -sSfL --retry 3 --retry-delay 5 --retry-connrefused -o "${{ runner.temp }}/hugo.tar.gz" \
             "https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_extended_${HUGO_VERSION}_Linux-64bit.tar.gz"
+          echo "${HUGO_SHA256}  ${{ runner.temp }}/hugo.tar.gz" | sha256sum -c -
           tar -xzf "${{ runner.temp }}/hugo.tar.gz" -C "${{ runner.temp }}" hugo
           sudo mv "${{ runner.temp }}/hugo" /usr/local/bin/hugo
           hugo version
@@ -61,17 +63,34 @@ jobs:
           # dates contain no visits, but every build gets a new cache key and fresh data.
           end_date = date.today() + timedelta(days=random.SystemRandom().randrange(365 * 50, 365 * 1000))
           url = f"https://splaytree1212.goatcounter.com/counter/TOTAL.json?end={end_date.isoformat()}"
+          data_file = Path("data/goatcounter.json")
+          old_total = None
+          try:
+              old_data = json.loads(data_file.read_text(encoding="utf-8"))
+              if isinstance(old_data, dict) and isinstance(old_data.get("total"), int):
+                  old_total = old_data["total"]
+          except Exception:
+              old_total = None
           try:
               req = Request(url, headers={"User-Agent": "github-actions-blog-build"})
               with urlopen(req, timeout=20) as resp:
                   data = json.load(resp)
+              if not isinstance(data, dict) or "count" not in data:
+                  raise ValueError("response is missing the count field")
               # GoatCounter returns formatted counts, for example "1,234".
-              total = int(re.sub(r"\D", "", str(data.get("count", "0"))) or "0")
-              Path("data").mkdir(exist_ok=True)
-              Path("data/goatcounter.json").write_text(json.dumps({"total": total}), encoding="utf-8")
+              digits = re.sub(r"\D", "", str(data["count"]))
+              if not digits:
+                  raise ValueError(f"unexpected count value: {data['count']!r}")
+              total = int(digits)
+              if old_total is not None and total < old_total:
+                  raise ValueError(f"new total {total} is lower than the existing snapshot {old_total}")
+              data_file.parent.mkdir(exist_ok=True)
+              data_file.write_text(json.dumps({"total": total}) + "\n", encoding="utf-8")
               print(f"GoatCounter total: {total} (fresh range end {end_date.isoformat()})")
           except Exception as exc:
-              print(f"GoatCounter unavailable, keeping data/goatcounter.json: {exc}")
+              print(f"::warning::GoatCounter unavailable, keeping the existing data/goatcounter.json snapshot: {exc}")
+              if old_total is not None:
+                  print(f"Existing snapshot total: {old_total}")
           PY
       - name: Build with Hugo
         run: |

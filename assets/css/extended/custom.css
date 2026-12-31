@@ -52,6 +52,29 @@
     --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.35), 0 18px 44px -18px rgba(0, 0, 0, 0.6);
 }
 
+/* No-JS / pre-script fallback: data-theme stays "auto" when the early theme script cannot run. */
+@media (prefers-color-scheme: dark) {
+    :root[data-theme="auto"] {
+        --theme: #0b0f14;
+        --entry: #111821;
+        --primary: #e8eaed;
+        --secondary: #94a3b8;
+        --tertiary: #475569;
+        --content: #cbd5e1;
+        --code-block-bg: #0b1220;
+        --code-bg: #151d28;
+        --border: #1e2937;
+
+        --accent: #2dd4bf;
+        --accent-strong: #5eead4;
+        --accent-soft: rgba(45, 212, 191, 0.1);
+        --accent-border: rgba(45, 212, 191, 0.32);
+        --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+        --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.35), 0 18px 44px -18px rgba(0, 0, 0, 0.6);
+        color-scheme: dark;
+    }
+}
+
 /* ---------- 基础 ---------- */
 html {
     scroll-behavior: smooth;
@@ -79,7 +102,36 @@ input:focus-visible,
 summary:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
-    border-radius: 6px;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.skip-link {
+    position: fixed;
+    top: -3rem;
+    left: var(--gap);
+    z-index: 200;
+    padding: 0.45rem 0.85rem;
+    color: var(--primary);
+    text-decoration: none;
+    background: var(--entry);
+    border: 1px solid var(--accent-border);
+    border-radius: 8px;
+    transition: top 0.15s ease;
+}
+
+.skip-link:focus {
+    top: 0.6rem;
 }
 
 .list,
@@ -153,7 +205,8 @@ summary:focus-visible {
 
 /* ---------- 页面骨架 ---------- */
 .main {
-    padding-top: 2.2rem;
+    max-width: calc(1080px + var(--gap) * 2);
+    padding-top: 1.6rem;
     padding-bottom: 2.4rem;
 }
 
@@ -166,56 +219,6 @@ summary:focus-visible {
     font-weight: 700;
     letter-spacing: -0.03em;
     line-height: 1.25;
-}
-
-/* ---------- 首页 ---------- */
-.first-entry {
-    min-height: auto;
-    margin: 0 0 2.2rem;
-}
-
-.home-info {
-    padding-top: 1rem;
-}
-
-.home-info .entry-header h1 {
-    font-size: clamp(2rem, 4.4vw, 2.8rem);
-    font-weight: 700;
-    letter-spacing: -0.035em;
-    line-height: 1.18;
-}
-
-.home-info .entry-header h1::after {
-    content: ".";
-    color: var(--accent);
-}
-
-.home-info .entry-content {
-    margin-top: 0.85rem;
-    color: var(--secondary);
-    font-size: 1.02rem;
-    line-height: 1.8;
-}
-
-.home-info .entry-footer {
-    margin-top: 1rem;
-}
-
-.home-info .social-icons a {
-    padding: 0.35rem;
-    color: var(--secondary);
-    border-radius: 999px;
-    transition: color 0.18s ease, background-color 0.18s ease;
-}
-
-.home-info .social-icons a:hover {
-    color: var(--accent-strong);
-    background: var(--accent-soft);
-}
-
-.home-info .social-icons svg {
-    width: 20px;
-    height: 20px;
 }
 
 /* ---------- 文章列表 ---------- */
@@ -484,43 +487,6 @@ details.toc {
     letter-spacing: 0.08em;
 }
 
-/* ---------- 搜索 ---------- */
-.searchbox input {
-    padding: 0.7rem 0.95rem;
-    font-size: 1rem;
-    font-weight: 500;
-    color: var(--primary);
-    background: var(--entry);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    transition: border-color 0.18s ease, box-shadow 0.18s ease;
-}
-
-.searchbox input:focus {
-    border-color: var(--accent-border);
-    box-shadow: 0 0 0 4px var(--accent-soft);
-}
-
-.searchbox input::placeholder {
-    color: var(--secondary);
-    opacity: 0.75;
-}
-
-.searchResults li {
-    padding: 0.8rem 1rem;
-    background: var(--entry);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
-}
-
-.searchResults li:hover,
-.searchResults li:focus-within {
-    transform: translateY(-1px);
-    border-color: var(--accent-border);
-    box-shadow: var(--shadow-sm);
-}
-
 /* ---------- 标签 ---------- */
 .terms-tags a {
     padding: 0.28rem 0.85rem;
@@ -667,15 +633,6 @@ details.toc {
         font-size: 0.84rem;
     }
 
-    .main {
-        padding-top: 1.4rem;
-        padding-bottom: 1.8rem;
-    }
-
-    .home-info .entry-header h1 {
-        font-size: 1.9rem;
-    }
-
     .post-entry {
         padding: 1rem 1.05rem;
     }
@@ -720,7 +677,6 @@ details.toc {
     .post-entry:focus-within,
     .friend-link:hover,
     .md-content a.friend-link:hover,
-    .searchResults li:hover,
     .paginav a:hover {
         transform: none;
     }
@@ -754,7 +710,7 @@ details.toc {
 
 .site-search__field:focus-within {
     background: var(--theme);
-    border-color: var(--accent-border);
+    border-color: var(--accent);
     box-shadow: 0 0 0 4px var(--accent-soft);
 }
 
@@ -767,7 +723,7 @@ details.toc {
     flex: 1 1 auto;
     min-width: 0;
     padding: 0.62rem 0.6rem;
-    font-size: 0.9rem;
+    font-size: 1rem;
     font-weight: 400;
     color: var(--primary);
     background: transparent;
@@ -885,11 +841,6 @@ details.toc {
 }
 
 /* ---------- 首页两栏布局 ---------- */
-.main {
-    max-width: calc(1080px + var(--gap) * 2);
-    padding-top: 1.6rem;
-}
-
 .page-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 272px;
@@ -1089,10 +1040,49 @@ details.toc {
     color: var(--secondary);
 }
 
+/* ---------- 404 ---------- */
+.not-found {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    height: auto;
+    padding: 3rem 0;
+    font-size: 1rem;
+    font-weight: 400;
+    text-align: center;
+}
+
+.not-found__code {
+    margin: 0;
+    font-size: clamp(3.2rem, 8vw, 4.6rem);
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--accent-strong);
+}
+
+.not-found__text {
+    margin: 0;
+    color: var(--secondary);
+}
+
+.not-found__link {
+    margin: 0.8rem 0 0;
+}
+
+.not-found__link a {
+    color: var(--accent-strong);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+}
+
 /* ---------- 两栏与搜索的响应式 ---------- */
 @media screen and (max-width: 960px) {
     .main {
-        padding-top: 1.25rem;
+        padding-top: 1.4rem;
+        padding-bottom: 1.8rem;
     }
 
     .page-grid {
@@ -1123,10 +1113,6 @@ details.toc {
 @media screen and (max-width: 560px) {
     .site-search-wrap {
         margin-top: 0.9rem;
-    }
-
-    .site-search {
-        width: 100%;
     }
 
     .site-search__kbd {

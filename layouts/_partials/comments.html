@@ -64,10 +64,16 @@
     for (var k in attrs) script.setAttribute(k, attrs[k]);
     holder.appendChild(script);
 
+    var attempts = 0;
+    var maxAttempts = 50;
     var timer = setInterval(function () {
+      attempts++;
       send();
-      if (frame) clearInterval(timer);
+      if (frame || attempts >= maxAttempts) clearInterval(timer);
     }, 400);
+    script.onerror = function () {
+      clearInterval(timer);
+    };
     new MutationObserver(send).observe(root, {
       attributes: true,
       attributeFilter: ["data-theme"],

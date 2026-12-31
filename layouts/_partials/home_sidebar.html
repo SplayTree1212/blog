@@ -1,4 +1,6 @@
+{{- /* Rendered via partialCached keyed by language; keep this partial page-independent. */ -}}
 {{- $posts := where site.RegularPages "Section" "posts" -}}
+{{- $posts = where $posts "Params.hiddenInHomeList" "!=" "true" -}}
 {{- $postCount := len $posts -}}
 {{- $tags := slice -}}
 {{- with site.Taxonomies.tags -}}{{- $tags = .ByCount -}}{{- end -}}
@@ -38,10 +40,10 @@
       <div><dt>文章</dt><dd>{{ $postCount }} 篇</dd></div>
       <div><dt>标签</dt><dd>{{ $tagTotal }} 个</dd></div>
       {{- with site.Params.goatcounter.code }}
-      <div><dt>累计阅读</dt><dd><span id="gc-total-views" title="来自 GoatCounter，构建时更新">{{ $reads }}</span></dd></div>
+      <div><dt>累计阅读</dt><dd><span class="side-reads" title="来自 GoatCounter，构建时更新">{{ $reads }}</span></dd></div>
       {{- end }}
       {{- if gt $days 0 }}<div><dt>已运行</dt><dd>{{ $days }} 天</dd></div>{{- end }}
-      {{- with $latest }}<div><dt>最近更新</dt><dd>{{ .Date.Format "2006-01-02" }}</dd></div>{{- end }}
+      {{- with $latest }}<div><dt>最新文章</dt><dd>{{ .Date.Format "2006-01-02" }}</dd></div>{{- end }}
     </dl>
   </section>
   <section class="side-block side-about">

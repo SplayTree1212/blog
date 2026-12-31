@@ -1,11 +1,16 @@
 {{- /* Whole site follows the system color scheme. The header toggle is only a
-       temporary preview for the current page and must not persist a preference. */ -}}
+       temporary preview for the current page and must not persist a preference.
+       Note: PaperMod head.html runs its own pref-theme script before this one;
+       this script clears that legacy preference and applies the system theme. */ -}}
 <script>
   (function () {
     var root = document.documentElement;
     var media = window.matchMedia("(prefers-color-scheme: dark)");
+    var themeColor = document.querySelector('meta[name="theme-color"]');
     function applySystemTheme() {
-      root.dataset.theme = media.matches ? "dark" : "light";
+      var theme = media.matches ? "dark" : "light";
+      root.dataset.theme = theme;
+      if (themeColor) themeColor.setAttribute("content", theme === "dark" ? "#0b0f14" : "#fbfbfc");
     }
     try {
       localStorage.removeItem("pref-theme");

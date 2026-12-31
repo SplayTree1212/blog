@@ -59,17 +59,11 @@ params:
   footer:
     text: "Co-created with DeepSeek"
 
-  # Built-in client-side search (see assets/js/fastsearch.js in the theme).
+  # Search index generation for the custom inline search (assets/js/inline-search.js).
+  # fields and contentLength are consumed by the theme's index.json template.
   search:
     fields: ["title", "tags", "content"]
     contentLength: 5000
-    limit: 20
-    fuzzy: true
-    caseSensitive: false
-
-  socialIcons:
-    - name: github
-      url: "https://github.com/SplayTree1212"
 
   friendLinks:
     - name: "江有汜"
@@ -84,7 +78,7 @@ params:
     # Only re-enable together with an authenticated admin flow.
     disabled: true
 
-  # Giscus comments. Fill repoId and categoryId from https://giscus.app to enable.
+  # Giscus comments. repoId and categoryId come from https://giscus.app.
   giscus:
     repo: "SplayTree1212/blog"
     repoId: "R_kgDOWjlHGg"

@@ -19,7 +19,7 @@
 {{- end }}
 
 {{- if (not site.Params.disableScrollToTop) }}
-<a href="#top" id="top-link" class="top-link hidden" aria-label="go to top" title="Go to Top (Alt + G)" accesskey="g">
+<a href="#top" id="top-link" class="top-link hidden" aria-label="返回顶部" title="返回顶部 (Alt + G)" accesskey="g">
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
         stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevrons-up">
         <polyline points="17 11 12 6 7 11"></polyline>
@@ -34,25 +34,35 @@
     let menu = document.getElementById('menu');
     if (menu) {
         // Set the scroll position
-        const scrollPosition = localStorage.getItem("menu-scroll-position");
-        if (scrollPosition) {
-            menu.scrollLeft = parseInt(scrollPosition, 10);
-        }
+        try {
+            const scrollPosition = localStorage.getItem("menu-scroll-position");
+            if (scrollPosition) {
+                menu.scrollLeft = parseInt(scrollPosition, 10);
+            }
+        } catch (e) {}
 
         // Save once scrolling settles, not on every event
         let menuScrollTimeout;
         menu.addEventListener("scroll", function () {
             clearTimeout(menuScrollTimeout);
             menuScrollTimeout = setTimeout(function () {
-                localStorage.setItem("menu-scroll-position", menu.scrollLeft);
+                try {
+                    localStorage.setItem("menu-scroll-position", menu.scrollLeft);
+                } catch (e) {}
             }, 150);
         }, { passive: true });
     }
 
     document.querySelectorAll('a[href^="#"]').forEach(anchor => {
         anchor.addEventListener("click", function (e) {
-            var id = this.getAttribute("href").substr(1);
-            const target = document.querySelector(`[id='${decodeURIComponent(id)}']`);
+            var rawId = this.getAttribute("href").substr(1);
+            var id;
+            try {
+                id = decodeURIComponent(rawId);
+            } catch (err) {
+                id = rawId;
+            }
+            const target = document.getElementById(id);
             // Leave links whose target doesn't exist (e.g. href="#") to the browser
             if (!target) {
                 return;
@@ -71,10 +81,10 @@
                 target.setAttribute("tabindex", "-1");
             }
             target.focus({ preventScroll: true });
-            if (id === "top") {
-                history.replaceState(null, null, " ");
+            if (rawId === "top") {
+                history.replaceState(null, null, window.location.pathname + window.location.search);
             } else {
-                history.pushState(null, null, `#${id}`);
+                history.pushState(null, null, `#${rawId}`);
             }
         });
     });
@@ -104,11 +114,17 @@
 
 {{- if (not site.Params.disableThemeToggle) }}
 <script>
-    document.getElementById("theme-toggle").addEventListener("click", () => {
-        const html = document.querySelector("html");
-        html.dataset.theme = html.dataset.theme === "dark" ? 'light' : 'dark';
-    })
-
+    const themeToggle = document.getElementById("theme-toggle");
+    if (themeToggle) {
+        themeToggle.setAttribute("aria-label", "切换主题，仅当前页面预览");
+        themeToggle.setAttribute("title", "切换主题，仅当前页面预览 (Alt + T)");
+        themeToggle.addEventListener("click", () => {
+            const html = document.querySelector("html");
+            html.dataset.theme = html.dataset.theme === "dark" ? "light" : "dark";
+            const themeColor = document.querySelector('meta[name="theme-color"]');
+            if (themeColor) themeColor.setAttribute("content", html.dataset.theme === "dark" ? "#0b0f14" : "#fbfbfc");
+        });
+    }
 </script>
 {{- end }}
 
@@ -121,6 +137,7 @@
         copybutton.classList.add('copy-code');
         copybutton.innerHTML = '{{- i18n "code_copy" | default "copy" }}';
 
+        copybutton.type = 'button';
         function copyingDone() {
             copybutton.innerHTML = '{{- i18n "code_copied" | default "copied!" }}';
             setTimeout(() => {
@@ -128,23 +145,25 @@
             }, 2000);
         }
 
-        copybutton.addEventListener('click', (cb) => {
-            if ('clipboard' in navigator) {
-                navigator.clipboard.writeText(codeblock.textContent);
-                copyingDone();
-                return;
-            }
-
+        function fallbackCopy() {
             const range = document.createRange();
             range.selectNodeContents(codeblock);
             const selection = window.getSelection();
+            if (!selection) return;
             selection.removeAllRanges();
             selection.addRange(range);
             try {
-                document.execCommand('copy');
-                copyingDone();
-            } catch (e) { };
+                if (document.execCommand('copy')) copyingDone();
+            } catch (e) {}
             selection.removeRange(range);
+        }
+
+        copybutton.addEventListener('click', (cb) => {
+            if ('clipboard' in navigator && navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(codeblock.textContent).then(copyingDone).catch(fallbackCopy);
+                return;
+            }
+            fallbackCopy();
         });
 
         if (container.classList.contains("highlight")) {

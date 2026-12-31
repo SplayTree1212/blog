@@ -9,6 +9,7 @@ permissions:
   issues: write
   actions: write
 
+# Keep per-issue grouping so newer events for the same issue supersede older pending runs.
 concurrency:
   group: publish-issue-${{ github.event.issue.number }}
   cancel-in-progress: false
@@ -44,8 +45,15 @@ jobs:
         run: |
           git add -- "$POST_FILE"
           git commit -m "$COMMIT_MSG"
-          git pull --rebase origin main
-          git push
+          for attempt in 1 2 3; do
+            if git pull --rebase origin main && git push; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            sleep 3
+          done
       - name: Trigger Pages deployment
         if: steps.build.outputs.changed == 'true'
         env:

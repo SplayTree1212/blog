@@ -4,27 +4,37 @@
 
 <!DOCTYPE html>
 {{- $theme := site.Params.defaultTheme | default "auto" }}
+{{- $lang := site.Language.Locale | default site.Language }}
+{{- $dir := .Language.Direction | default "ltr" }}
+{{- $bodyClasses := slice }}
+{{- if or (ne .Kind `page`) (eq .Layout `archives`) (eq .Layout `search`) }}
+  {{- $bodyClasses = $bodyClasses | append "list" }}
+{{- end }}
+{{- if .IsHome }}
+  {{- $bodyClasses = $bodyClasses | append "home" }}
+{{- end }}
 {{- if eq $theme "dark" }}
-<html lang="{{ site.Language }}" dir="{{ .Language.Direction | default "auto" }}" data-theme="dark">
+<html lang="{{ $lang }}" dir="{{ $dir }}" data-theme="dark">
 {{- else if eq $theme "light" }}
-<html lang="{{ site.Language }}" dir="{{ .Language.Direction | default "auto" }}" data-theme="light">
+<html lang="{{ $lang }}" dir="{{ $dir }}" data-theme="light">
 {{- else }}
-<html lang="{{ site.Language }}" dir="{{ .Language.Direction | default "auto" }}" data-theme="auto">
+<html lang="{{ $lang }}" dir="{{ $dir }}" data-theme="auto">
 {{- end }}
 
 <head>
     {{- partial "head.html" . }}
 </head>
 
-<body class="{{ if (or (ne .Kind `page`) (eq .Layout `archives`) (eq .Layout `search`)) }}list {{ end }}{{ if .IsHome }}home{{ end }}" id="top">
+<body{{ with (delimit $bodyClasses " ") }} class="{{ . }}"{{ end }} id="top">
+    <a class="skip-link" href="#main-content">跳到正文</a>
     {{ partialCached "header.html" . .Page -}}
     {{- partial "site_search.html" . -}}
-    <main class="main">
+    <main class="main" id="main-content">
         <div class="page-grid">
             <div class="page-main{{ if .IsHome }} home-posts{{ end }}">
                 {{- block "main" . }}{{ end }}
             </div>
-            {{- partial "home_sidebar.html" . }}
+            {{- partialCached "home_sidebar.html" . site.Language.Lang }}
         </div>
     </main>
     {{ partialCached "footer.html" . .Layout .Kind (.Param "hideFooter") (.Param "ShowCodeCopyButtons") -}}
