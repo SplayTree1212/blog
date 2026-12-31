@@ -159,39 +159,55 @@
     return out;
   }
 
-  function buildPatterns(rawTerms, terms) {
+  function buildPatterns(terms) {
     var seen = Object.create(null);
     var out = [];
     function add(value) {
-      if (!value) return;
-      var key = value.toLowerCase();
-      if (seen[key]) return;
-      seen[key] = true;
+      if (!value || seen[value]) return;
+      seen[value] = true;
       out.push(value);
     }
-    for (var i = 0; i < rawTerms.length; i++) add(rawTerms[i]);
     for (var j = 0; j < terms.length; j++) add(terms[j]);
     out.sort(function (a, b) { return b.length - a.length; });
     return out;
   }
 
+  // Highlights using the same NFKC + lowercase space as matching, then maps
+  // matched ranges back to the original text so ligatures and full-width
+  // characters are marked correctly.
   function appendHighlighted(el, text, patterns) {
     text = String(text == null ? '' : text);
     if (!text) { el.textContent = ''; return; }
     if (!patterns.length) { el.textContent = text; return; }
+    var mapped = normalizeMapped(text);
     var pattern = patterns.map(function (t) {
       return t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     }).join('|');
-    var re = new RegExp('(' + pattern + ')', 'gi');
+    var re = new RegExp('(' + pattern + ')', 'g');
     var last = 0;
     var m;
-    while ((m = re.exec(text)) !== null) {
+    while ((m = re.exec(mapped.text)) !== null) {
       if (m[0].length === 0) { re.lastIndex++; continue; }
-      if (m.index > last) el.appendChild(document.createTextNode(text.slice(last, m.index)));
-      var mark = document.createElement('mark');
-      mark.textContent = m[0];
-      el.appendChild(mark);
-      last = m.index + m[0].length;
+      var start = mapped.map[m.index];
+      var endIndex = m.index + m[0].length;
+      var end = mapped.map[endIndex];
+      if (start == null) start = 0;
+      if (end == null) end = text.length;
+      // A match may cover only part of a character that expands under NFKC
+      // (for example "f" in "ﬁ"); mark the whole original character.
+      if (end === start && endIndex < mapped.map.length - 1) {
+        var k = endIndex;
+        while (k < mapped.map.length - 1 && mapped.map[k] === start) k++;
+        end = mapped.map[k];
+      }
+      if (start < last) continue;
+      if (start > last) el.appendChild(document.createTextNode(text.slice(last, start)));
+      if (end > start) {
+        var mark = document.createElement('mark');
+        mark.textContent = text.slice(start, end);
+        el.appendChild(mark);
+      }
+      last = Math.max(last, end);
     }
     if (last < text.length) el.appendChild(document.createTextNode(text.slice(last)));
   }
@@ -290,6 +306,8 @@
   }
 
   function close(options) {
+    clearTimeout(debounceId);
+    searchId++;
     hidePanel();
     if (!floating) return;
     wrap.classList.remove('is-floating');
@@ -312,14 +330,19 @@
     }
   }
 
+  function canDisplayPanel() {
+    return floating || root.contains(document.activeElement);
+  }
+
   function render() {
     var query = input.value.trim();
     if (!query || !docs) return;
+    if (!canDisplayPanel()) { hidePanel(); return; }
     var rawTerms = query.split(/\s+/).filter(Boolean);
     var terms = rawTerms.map(normalize).filter(Boolean);
     if (!terms.length) { close(); return; }
     var phrase = terms.join(' ');
-    var patterns = buildPatterns(rawTerms, terms);
+    var patterns = buildPatterns(terms);
     var hits = [];
     for (var i = 0; i < prepared.length; i++) {
       var s = scoreDoc(prepared[i], terms, phrase);
@@ -379,6 +402,7 @@
       }
       return;
     }
+    if (!canDisplayPanel()) { hidePanel(); return; }
     if (docs) {
       render();
       return;

@@ -10,6 +10,7 @@ permissions:
   actions: write
 
 # Keep per-issue grouping so newer events for the same issue supersede older pending runs.
+# Different issues may run in parallel; slug conflicts are caught by --check-slug after rebase.
 concurrency:
   group: publish-issue-${{ github.event.issue.number }}
   cancel-in-progress: false
@@ -57,11 +58,20 @@ jobs:
           GIT_COMMITTER_EMAIL: 374243591+SplayTree1212@users.noreply.github.com
           POST_FILE: ${{ steps.build.outputs.file }}
           COMMIT_MSG: ${{ steps.build.outputs.commit_message }}
+          EVENT_PATH: ${{ github.event_path }}
         run: |
+          set -euo pipefail
           git add -- "$POST_FILE"
           git commit -m "$COMMIT_MSG"
+          validated_head=$(git rev-parse HEAD)
           for attempt in 1 2 3; do
             if git pull --rebase origin main; then
+              if [ "$(git rev-parse HEAD)" != "$validated_head" ]; then
+                echo "origin/main advanced; re-validating the rebased commit"
+                hugo --panicOnWarning --gc --destination "$RUNNER_TEMP/hugo-check-rebased-$attempt"
+                python3 scripts/issue_to_post.py --check-slug "$EVENT_PATH"
+                validated_head=$(git rev-parse HEAD)
+              fi
               if git push; then
                 break
               fi

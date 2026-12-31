@@ -104,10 +104,14 @@
   };
 
   function fallbackCopy(codeblock) {
-    var range = document.createRange();
-    range.selectNodeContents(codeblock);
     var selection = window.getSelection();
     if (!selection) return false;
+    var previous = [];
+    for (var i = 0; i < selection.rangeCount; i++) {
+      previous.push(selection.getRangeAt(i).cloneRange());
+    }
+    var range = document.createRange();
+    range.selectNodeContents(codeblock);
     selection.removeAllRanges();
     selection.addRange(range);
     var ok = false;
@@ -116,11 +120,20 @@
     } catch (e) {
       ok = false;
     }
-    selection.removeRange(range);
+    selection.removeAllRanges();
+    for (var j = 0; j < previous.length; j++) {
+      try {
+        selection.addRange(previous[j]);
+      } catch (e) {}
+    }
     return ok;
   }
 
   document.querySelectorAll('pre > code').forEach(function (codeblock) {
+    var cell = codeblock.closest('td');
+    var table = codeblock.closest('table.lntable');
+    // Chroma line-number tables put line numbers in the first code cell.
+    if (table && cell && cell === table.querySelector('td')) return;
     var host = codeblock.closest('.highlight') || codeblock.parentNode;
     if (!host || host.querySelector('.copy-code')) return;
 

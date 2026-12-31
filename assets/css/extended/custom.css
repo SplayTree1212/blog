@@ -339,8 +339,9 @@ summary:focus-visible {
     color: var(--secondary);
 }
 
-/* Override the theme's auto margin so the page numbers stay centered. */
-.pagination .next {
+/* Override the theme's auto margin only on the home pagination, where the
+   page-number block already centers itself. Theme list pagination keeps auto. */
+.pagination__pages ~ .next {
     margin-inline-start: 0;
 }
 
@@ -751,6 +752,16 @@ pre:focus-within .copy-code,
 
 .comments.is-unavailable {
     min-height: 0;
+}
+
+.comments__fallback {
+    margin: 0;
+    padding: 0.9rem 1rem;
+    font-size: 0.88rem;
+    color: var(--secondary);
+    background: var(--entry);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius-sm);
 }
 
 .top-link {
@@ -1454,6 +1465,7 @@ html.search-floating::after {
     .site-search-wrap,
     html.js .site-search-wrap,
     .site-search-spacer,
+    html.search-floating::after,
     .copy-code,
     .home-sidebar,
     .footer,

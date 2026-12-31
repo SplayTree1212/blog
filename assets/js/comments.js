@@ -9,15 +9,35 @@
   var applied = null;
   var pollTimer = 0;
   var started = false;
+  var fallback = null;
 
   function currentTheme() {
     return root.dataset.theme === 'dark' ? 'dark' : 'light';
+  }
+
+  function showFallback(message) {
+    holder.classList.add('is-unavailable');
+    if (fallback && fallback.parentNode === holder) {
+      fallback.textContent = message;
+      return;
+    }
+    fallback = document.createElement('p');
+    fallback.className = 'comments__fallback';
+    fallback.textContent = message;
+    holder.appendChild(fallback);
+  }
+
+  function clearFallback() {
+    holder.classList.remove('is-unavailable');
+    if (fallback && fallback.parentNode) fallback.parentNode.removeChild(fallback);
+    fallback = null;
   }
 
   function send() {
     if (!frame) {
       frame = holder.querySelector('iframe.giscus-frame');
       if (!frame) return;
+      clearFallback();
       frame.addEventListener('load', function () {
         applied = null;
         send();
@@ -61,7 +81,7 @@
     }
     script.onerror = function () {
       clearInterval(pollTimer);
-      holder.classList.add('is-unavailable');
+      showFallback('评论加载失败，请稍后刷新页面重试。');
     };
     holder.appendChild(script);
 
@@ -70,7 +90,10 @@
     pollTimer = setInterval(function () {
       attempts++;
       send();
-      if (frame || attempts >= maxAttempts) clearInterval(pollTimer);
+      if (frame || attempts >= maxAttempts) {
+        clearInterval(pollTimer);
+        if (!frame) showFallback('评论加载超时，请稍后刷新页面重试。');
+      }
     }, 400);
   }
 
@@ -96,6 +119,14 @@
     attributes: true,
     attributeFilter: ['data-theme']
   });
+
+  // giscus may create its iframe after the poll stopped (slow network) or
+  // replace the fallback node; pick the iframe up whenever it appears.
+  new MutationObserver(function () {
+    if (frame) return;
+    send();
+    if (frame) clearInterval(pollTimer);
+  }).observe(holder, { childList: true, subtree: true });
 
   start();
 })();

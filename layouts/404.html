@@ -1,6 +1,5 @@
 {{- define "main" }}
-{{- $sections := site.Params.mainSections | default (slice "posts") -}}
-{{- $pages := where site.RegularPages "Section" "in" $sections -}}
+{{- $pages := partialCached "templates/_funcs/main-section-pages.html" . site.Language.Lang -}}
 {{- $pages = where $pages "Params.hiddenInHomeList" "!=" true -}}
 {{- $recent := first 3 (sort $pages "Date" "desc") }}
 <div class="not-found">

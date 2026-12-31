@@ -84,6 +84,26 @@ class FrontMatterTest(unittest.TestCase):
         self.assertTrue(base.endswith("/"))
         self.assertEqual(itp.build_post_url("https://example.com/blog", "demo", 7), "https://example.com/blog/posts/demo/")
         self.assertEqual(itp.build_post_url("https://example.com/blog/", "", 7), "https://example.com/blog/posts/issue-7/")
+        # Hugo lowercases the URL segment even for a hand-edited slug.
+        self.assertEqual(itp.build_post_url("https://example.com/blog", "Keep_Me", 7), "https://example.com/blog/posts/keep_me/")
+
+    def test_front_matter_extra_lines(self):
+        text = (
+            "---\n"
+            'title: "Hello"\n'
+            "ShowToc: false\n"
+            "cover:\n"
+            "  image: cover.png\n"
+            "slug: demo\n"
+            "hiddenInHomeList: true # keep\n"
+            "tags: [\"随笔\"]\n"
+            "---\n\nbody\n"
+        )
+        self.assertEqual(
+            itp.front_matter_extra_lines(text),
+            ["ShowToc: false", "cover:", "  image: cover.png", "hiddenInHomeList: true # keep"],
+        )
+        self.assertEqual(itp.front_matter_extra_lines("no front matter"), [])
 
     def test_read_base_url_from_file(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -160,12 +180,20 @@ class MainFlowTest(unittest.TestCase):
         self.old_output = os.environ.get("GITHUB_OUTPUT")
         os.environ["GITHUB_OUTPUT"] = str(self.output)
         self.addCleanup(self._restore_output)
+        self.old_event_path = os.environ.get("GITHUB_EVENT_PATH")
+        self.addCleanup(self._restore_event_path)
 
     def _restore_output(self):
         if self.old_output is None:
             os.environ.pop("GITHUB_OUTPUT", None)
         else:
             os.environ["GITHUB_OUTPUT"] = self.old_output
+
+    def _restore_event_path(self):
+        if self.old_event_path is None:
+            os.environ.pop("GITHUB_EVENT_PATH", None)
+        else:
+            os.environ["GITHUB_EVENT_PATH"] = self.old_event_path
 
     def write_event(self, number, title, body):
         path = self.root / f"event-{number}.json"
@@ -226,6 +254,57 @@ class MainFlowTest(unittest.TestCase):
         self.assertTrue(summary.endswith("…"))
         self.assertEqual(len(summary), 81)
         self.assertIn("tags: []", text)
+
+    def test_update_preserves_manual_front_matter(self):
+        event = self.write_event(15, "Manual", "summary: 旧摘要\n\n旧正文\n")
+        self.run_main(event)
+        post = self.root / "content" / "posts" / "issue-15.md"
+        text = post.read_text(encoding="utf-8")
+        text = text.replace("\n---\n\n", "\nShowToc: false\ncover:\n  image: cover.png\n---\n\n", 1)
+        post.write_text(text, encoding="utf-8")
+
+        event2 = self.write_event(15, "Manual Updated", "summary: 新摘要\n\n新正文\n")
+        out = self.run_main(event2)
+        text2 = post.read_text(encoding="utf-8")
+        self.assertEqual(out["changed"], "true")
+        self.assertIn('title: "Manual Updated"', text2)
+        self.assertIn('summary: "新摘要"', text2)
+        self.assertIn("ShowToc: false", text2)
+        self.assertIn("cover:\n  image: cover.png", text2)
+        self.assertTrue(text2.endswith("新正文\n"))
+        self.assertNotIn("旧摘要", text2)
+
+        # Unchanged content still produces no diff.
+        out3 = self.run_main(event2)
+        self.assertEqual(out3["changed"], "false")
+
+    def test_check_slug_after_rebase(self):
+        event = self.write_event(16, "Slug", "slug: frozen-slug\n\n正文\n")
+        self.run_main(event)
+        issue = itp.load_issue(event)
+        self.assertEqual(itp.verify_existing_slug(issue), 0)
+
+        other = self.root / "content" / "posts" / "other.md"
+        other.write_text('---\ntitle: "Other"\nslug: "frozen-slug"\n---\n', encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()) as buf:
+            self.assertEqual(itp.verify_existing_slug(issue), 1)
+        self.assertIn("conflicts", buf.getvalue())
+        with contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaises(SystemExit) as ctx:
+                itp.main(["--check-slug", str(event)])
+        self.assertEqual(ctx.exception.code, 1)
+
+        other.unlink()
+        with contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaises(SystemExit) as ctx:
+                itp.main(["--check-slug", str(event)])
+        self.assertEqual(ctx.exception.code, 0)
+
+        missing = self.root / "event-missing.json"
+        missing.write_text(json.dumps({"issue": {"number": 999, "title": "x", "body": ""}}), encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()) as buf:
+            self.assertEqual(itp.verify_existing_slug(itp.load_issue(missing)), 1)
+        self.assertIn("missing", buf.getvalue())
 
     def test_missing_event_path_exits(self):
         os.environ.pop("GITHUB_EVENT_PATH", None)

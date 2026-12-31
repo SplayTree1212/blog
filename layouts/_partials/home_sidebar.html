@@ -1,6 +1,5 @@
 {{- /* Rendered via partialCached keyed by language; keep this partial page-independent. */ -}}
-{{- $sections := site.Params.mainSections | default (slice "posts") -}}
-{{- $posts := where site.RegularPages "Section" "in" $sections -}}
+{{- $posts := partialCached "templates/_funcs/main-section-pages.html" . site.Language.Lang -}}
 {{- $postCount := len $posts -}}
 {{- $tags := slice -}}
 {{- with site.Taxonomies.tags -}}
@@ -10,7 +9,9 @@
 {{- $days := 0 -}}
 {{- with site.Params.startDate -}}
   {{- $start := time.AsTime . -}}
-  {{- $days = add (div (sub now.Unix $start.Unix) 86400) 1 -}}
+  {{- if ge now.Unix $start.Unix -}}
+    {{- $days = add (div (sub now.Unix $start.Unix) 86400) 1 -}}
+  {{- end -}}
 {{- end -}}
 {{- $latest := false -}}
 {{- if $posts -}}{{- $latest = index (sort $posts "Date" "desc") 0 -}}{{- end -}}

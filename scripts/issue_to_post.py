@@ -2,6 +2,7 @@
 """Turn a GitHub issue into a Hugo post.
 
 Usage: python3 scripts/issue_to_post.py /path/to/event.json
+       python3 scripts/issue_to_post.py --check-slug /path/to/event.json
 The issue title becomes the post title, the body becomes Markdown, and the
 publication time is taken when the workflow runs (Asia/Shanghai).
 Optional header lines at the top of the issue body:
@@ -13,7 +14,9 @@ Once a post has been published, its URL slug is frozen: later edits keep the
 existing slug even if the issue header asks for a different one, because
 giscus comments match discussions by pathname. The generated front matter uses
 single-line JSON strings so the standard library can read it back; avoid
-rewriting it into YAML block scalars by hand.
+rewriting it into YAML block scalars by hand. Other manually added front matter
+keys are preserved across issue updates. --check-slug re-checks the existing
+post after a rebase before the workflow pushes.
 """
 import html
 import json
@@ -26,6 +29,7 @@ from pathlib import Path
 TZ = timezone(timedelta(hours=8))
 DEFAULT_BASE_URL = "https://splaytree1212.github.io/blog/"
 SLUG_RE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+MANAGED_FRONT_MATTER_KEYS = {"title", "date", "draft", "summary", "slug", "tags"}
 
 
 def set_output(**kwargs):
@@ -108,14 +112,46 @@ def read_base_url(config_path=None):
 
 
 def build_post_url(base_url, slug, number):
-    # Mirrors Hugo's default permalink layout: /posts/<slug>/. If permalinks or
-    # uglyURLs are ever configured in hugo.yaml, update this helper as well.
-    return base_url.rstrip("/") + "/posts/" + (slug or f"issue-{number}") + "/"
+    # Mirrors Hugo's default permalink layout: /posts/<slug>/. Hugo lowercases
+    # the slug segment in the generated URL, so hand-edited slugs are lowercased
+    # here as well. If permalinks or uglyURLs are ever configured in hugo.yaml,
+    # update this helper as well.
+    segment = str(slug or f"issue-{number}").lower()
+    return base_url.rstrip("/") + "/posts/" + segment + "/"
 
 
 def front_matter_block(text):
     match = re.match(r"^---\s*\n(.*?)\n---\s*(?:\n|$)", text, flags=re.S)
     return match.group(1) if match else ""
+
+
+def front_matter_extra_lines(text):
+    """Return raw top-level front matter blocks that the script does not manage."""
+    block = front_matter_block(text)
+    if not block:
+        return []
+    blocks = []
+    current_key = None
+    current_lines = []
+    for line in block.split("\n"):
+        match = re.match(r"^([A-Za-z0-9_.-]+):(?:\s|$)", line)
+        if match:
+            if current_key is not None:
+                blocks.append((current_key, current_lines))
+            current_key = match.group(1).lower()
+            current_lines = [line]
+        elif current_key is not None:
+            current_lines.append(line)
+    if current_key is not None:
+        blocks.append((current_key, current_lines))
+    out = []
+    for key, lines in blocks:
+        if key in MANAGED_FRONT_MATTER_KEYS:
+            continue
+        while lines and not lines[-1].strip():
+            lines.pop()
+        out.extend(lines)
+    return out
 
 
 def front_matter_value(text, key):
@@ -201,8 +237,37 @@ def load_issue(event_path):
     return issue
 
 
+def verify_existing_slug(issue):
+    """Confirm the post for an issue still has a unique slug; returns an exit code."""
+    number = issue["number"]
+    posts_dir = Path("content/posts")
+    out_path = posts_dir / f"issue-{number}.md"
+    if not out_path.exists():
+        print(f"::error::Issue #{number}: {out_path} is missing; cannot verify its slug.")
+        return 1
+    old = out_path.read_text(encoding="utf-8")
+    existing = front_matter_value(old, "slug").strip()
+    if existing.lower() in ("null", "~"):
+        existing = ""
+    slug = existing or f"issue-{number}"
+    conflict = slug_in_use(posts_dir, slug, out_path)
+    if conflict:
+        print(
+            f"::error::Issue #{number}: slug {slug!r} now conflicts with {conflict} "
+            "after rebase; refusing to push."
+        )
+        return 1
+    return 0
+
+
 def main(argv=None):
-    args = sys.argv[1:] if argv is None else list(argv)
+    args = list(sys.argv[1:] if argv is None else argv)
+    if args and args[0] == "--check-slug":
+        args = args[1:]
+        event_path = args[0] if args else os.environ.get("GITHUB_EVENT_PATH")
+        if not event_path:
+            sys.exit("issue_to_post.py: missing event path argument or GITHUB_EVENT_PATH")
+        sys.exit(verify_existing_slug(load_issue(event_path)))
     event_path = args[0] if args else os.environ.get("GITHUB_EVENT_PATH")
     if not event_path:
         sys.exit("issue_to_post.py: missing event path argument or GITHUB_EVENT_PATH")
@@ -240,6 +305,8 @@ def main(argv=None):
     if slug:
         front.append(f"slug: {yq(slug)}")
     front.append(f"tags: {json.dumps(tags, ensure_ascii=False)}")
+    if old:
+        front.extend(front_matter_extra_lines(old))
     front.append("---")
     content = "\n".join(front) + "\n\n" + body_md
 
