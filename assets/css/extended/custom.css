@@ -24,13 +24,13 @@
     --code-bg: #f3f4f6;
     --border: #e7e8eb;
 
-    --accent: #0d944a;
-    --accent-strong: #0f763d;
+    --accent: #0b7d3e;
+    --accent-strong: #0c5f31;
     --accent-contrast: #ffffff;
-    --accent-soft: rgba(13, 148, 74, 0.09);
-    --accent-border: rgba(13, 148, 74, 0.32);
-    --selection-bg: rgba(13, 148, 74, 0.2);
-    --mark-bg: rgba(13, 148, 74, 0.22);
+    --accent-soft: rgba(11, 125, 62, 0.09);
+    --accent-border: rgba(11, 125, 62, 0.32);
+    --selection-bg: rgba(11, 125, 62, 0.2);
+    --mark-bg: rgba(11, 125, 62, 0.22);
     --backdrop: rgba(15, 23, 42, 0.18);
     --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
     --shadow-md: 0 1px 2px rgba(15, 23, 42, 0.04), 0 16px 36px -18px rgba(15, 23, 42, 0.22);
@@ -51,13 +51,13 @@
     --code-bg: #151d28;
     --border: #1e2937;
 
-    --accent: #2dd478;
-    --accent-strong: #5eea9d;
+    --accent: #27c06c;
+    --accent-strong: #47e78f;
     --accent-contrast: #042f17;
-    --accent-soft: rgba(45, 212, 120, 0.1);
-    --accent-border: rgba(45, 212, 120, 0.32);
-    --selection-bg: rgba(45, 212, 120, 0.26);
-    --mark-bg: rgba(45, 212, 120, 0.28);
+    --accent-soft: rgba(39, 192, 108, 0.1);
+    --accent-border: rgba(39, 192, 108, 0.32);
+    --selection-bg: rgba(39, 192, 108, 0.26);
+    --mark-bg: rgba(39, 192, 108, 0.28);
     --backdrop: rgba(2, 6, 23, 0.55);
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
     --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.35), 0 18px 44px -18px rgba(0, 0, 0, 0.6);
@@ -77,13 +77,13 @@
         --code-bg: #151d28;
         --border: #1e2937;
 
-        --accent: #2dd478;
-        --accent-strong: #5eea9d;
+        --accent: #27c06c;
+        --accent-strong: #47e78f;
         --accent-contrast: #042f17;
-        --accent-soft: rgba(45, 212, 120, 0.1);
-        --accent-border: rgba(45, 212, 120, 0.32);
-        --selection-bg: rgba(45, 212, 120, 0.26);
-        --mark-bg: rgba(45, 212, 120, 0.28);
+        --accent-soft: rgba(39, 192, 108, 0.1);
+        --accent-border: rgba(39, 192, 108, 0.32);
+        --selection-bg: rgba(39, 192, 108, 0.26);
+        --mark-bg: rgba(39, 192, 108, 0.28);
         --backdrop: rgba(2, 6, 23, 0.55);
         --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
         --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.35), 0 18px 44px -18px rgba(0, 0, 0, 0.6);
@@ -764,7 +764,7 @@ pre .copy-code:focus-visible {
 .copy-code.is-copied,
 div.highlight .copy-code.is-copied,
 pre .copy-code.is-copied {
-    color: #5eea9d;
+    color: #47e78f;
 }
 
 @media (hover: none), (pointer: coarse) {
