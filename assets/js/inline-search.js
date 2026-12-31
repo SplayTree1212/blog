@@ -4,10 +4,13 @@
   var root = document.getElementById('site-search');
   if (!root) return;
 
+  var wrap = root.closest('.site-search-wrap') || root;
   var input = document.getElementById('site-search-input');
   var panel = document.getElementById('site-search-panel');
   var results = document.getElementById('site-search-results');
   var hint = document.getElementById('site-search-hint');
+  var status = document.getElementById('site-search-status');
+  if (!input || !panel || !results || !hint) return;
   var indexUrl = root.getAttribute('data-index') || 'index.json';
 
   var docs = null;
@@ -17,14 +20,45 @@
   var active = -1;
   var debounceId = 0;
   var searchId = 0;
-  var LIMIT = 8;
   var composing = false;
   var lastPointerInside = 0;
+  var floating = false;
+  var returnFocus = null;
+  var spacer = null;
+  var LIMIT = 8;
+  var LOAD_TIMEOUT = 8000;
 
   function normalize(value) {
     var s = String(value == null ? '' : value);
     try { s = s.normalize('NFKC'); } catch (e) {}
     return s.toLowerCase();
+  }
+
+  // Normalize while mapping every normalized code unit back to its start index
+  // in the original string. NFKC can change length (for example "ﬁ" -> "fi"),
+  // so excerpt slicing must use this map rather than normalized indexes.
+  function normalizeMapped(value) {
+    var s = String(value == null ? '' : value);
+    var out = '';
+    var map = [];
+    for (var i = 0; i < s.length; i++) {
+      var code = s.charCodeAt(i);
+      var start = i;
+      var ch = s.charAt(i);
+      if (code >= 0xD800 && code <= 0xDBFF && i + 1 < s.length) {
+        var next = s.charCodeAt(i + 1);
+        if (next >= 0xDC00 && next <= 0xDFFF) {
+          ch = s.slice(i, i + 2);
+          i++;
+        }
+      }
+      var n;
+      try { n = ch.normalize('NFKC').toLowerCase(); } catch (e) { n = ch.toLowerCase(); }
+      for (var k = 0; k < n.length; k++) map.push(start);
+      out += n;
+    }
+    map.push(s.length);
+    return { text: out, map: map };
   }
 
   function prepareDoc(doc) {
@@ -53,14 +87,29 @@
     return out;
   }
 
+  function fetchIndex() {
+    var options = { credentials: 'same-origin' };
+    var controller = null;
+    var timer = 0;
+    if (typeof AbortController !== 'undefined') {
+      controller = new AbortController();
+      options.signal = controller.signal;
+      timer = setTimeout(function () { controller.abort(); }, LOAD_TIMEOUT);
+    }
+    return fetch(indexUrl, options).then(function (res) {
+      clearTimeout(timer);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }, function (err) {
+      clearTimeout(timer);
+      throw err;
+    });
+  }
+
   function loadIndex() {
     if (docs) return Promise.resolve(docs);
     if (!loadPromise) {
-      loadPromise = fetch(indexUrl, { credentials: 'same-origin' })
-        .then(function (res) {
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          return res.json();
-        })
+      loadPromise = fetchIndex()
         .then(function (json) {
           docs = Array.isArray(json) ? json : [];
           prepared = prepareDocs(docs);
@@ -91,13 +140,18 @@
   function makeExcerpt(text, terms) {
     text = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
     if (!text) return '';
-    var normalized = normalize(text);
+    var mapped = normalizeMapped(text);
+    var normalized = mapped.text;
     var pos = -1;
     for (var i = 0; i < terms.length; i++) {
       var p = normalized.indexOf(terms[i]);
       if (p !== -1 && (pos === -1 || p < pos)) pos = p;
     }
-    var start = pos > 40 ? pos - 40 : 0;
+    var start = 0;
+    if (pos > 40) {
+      start = mapped.map[pos - 40];
+      if (start == null) start = 0;
+    }
     if (start >= text.length) start = 0;
     var out = text.slice(start, start + 110);
     if (start > 0) out = '…' + out;
@@ -142,8 +196,26 @@
     if (last < text.length) el.appendChild(document.createTextNode(text.slice(last)));
   }
 
+  function setStatus(message) {
+    if (status) status.textContent = message || '';
+  }
+
+  function scrollOptionIntoView(node) {
+    var panelRect = panel.getBoundingClientRect();
+    var nodeRect = node.getBoundingClientRect();
+    if (nodeRect.top < panelRect.top) {
+      panel.scrollTop -= panelRect.top - nodeRect.top;
+    } else if (nodeRect.bottom > panelRect.bottom) {
+      panel.scrollTop += nodeRect.bottom - panelRect.bottom;
+    }
+  }
+
+  function optionNodes() {
+    return results.querySelectorAll('[role="option"]');
+  }
+
   function setActive(index) {
-    var nodes = results.querySelectorAll('.site-search__item');
+    var nodes = optionNodes();
     active = index;
     for (var i = 0; i < nodes.length; i++) {
       var on = i === index;
@@ -152,7 +224,7 @@
     }
     if (index >= 0 && nodes[index]) {
       input.setAttribute('aria-activedescendant', nodes[index].id);
-      nodes[index].scrollIntoView({ block: 'nearest' });
+      scrollOptionIntoView(nodes[index]);
     } else {
       input.removeAttribute('aria-activedescendant');
     }
@@ -181,6 +253,63 @@
     hint.textContent = message;
     hint.hidden = false;
     showPanel();
+    setStatus(message);
+  }
+
+  function openFloating(focusInput) {
+    if (!floating) {
+      returnFocus = document.activeElement;
+      // Keep the inline search's space in the document flow while it floats,
+      // otherwise the page content (and scroll position) would jump.
+      var wrapRect = wrap.getBoundingClientRect();
+      var wrapStyle = window.getComputedStyle(wrap);
+      var reserved = wrapRect.height +
+        (parseFloat(wrapStyle.marginTop) || 0) +
+        (parseFloat(wrapStyle.marginBottom) || 0);
+      spacer = document.createElement('div');
+      spacer.className = 'site-search-spacer';
+      spacer.setAttribute('aria-hidden', 'true');
+      spacer.style.height = Math.max(0, reserved).toFixed(2) + 'px';
+      wrap.parentNode.insertBefore(spacer, wrap);
+      wrap.classList.add('is-floating');
+      document.documentElement.classList.add('search-floating');
+      floating = true;
+    }
+    if (focusInput) {
+      try {
+        input.focus({ preventScroll: true });
+      } catch (e) {
+        input.focus();
+      }
+    }
+    if (input.value.trim()) {
+      queueSearch();
+    } else {
+      showHint('输入关键词搜索文章');
+    }
+  }
+
+  function close(options) {
+    hidePanel();
+    if (!floating) return;
+    wrap.classList.remove('is-floating');
+    document.documentElement.classList.remove('search-floating');
+    if (spacer && spacer.parentNode) spacer.parentNode.removeChild(spacer);
+    spacer = null;
+    floating = false;
+    var previous = returnFocus;
+    returnFocus = null;
+    if (options && options.restoreFocus) {
+      if (previous && previous !== document.body && previous !== document.documentElement && typeof previous.focus === 'function') {
+        try {
+          previous.focus({ preventScroll: true });
+        } catch (e) {
+          previous.focus();
+        }
+      } else {
+        input.blur();
+      }
+    }
   }
 
   function render() {
@@ -188,7 +317,7 @@
     if (!query || !docs) return;
     var rawTerms = query.split(/\s+/).filter(Boolean);
     var terms = rawTerms.map(normalize).filter(Boolean);
-    if (!terms.length) { clearList(); hidePanel(); return; }
+    if (!terms.length) { close(); return; }
     var phrase = terms.join(' ');
     var patterns = buildPatterns(rawTerms, terms);
     var hits = [];
@@ -197,9 +326,10 @@
       if (s > 0) hits.push({ entry: prepared[i], score: s });
     }
     hits.sort(function (a, b) { return b.score - a.score; });
+    var total = hits.length;
     hits = hits.slice(0, LIMIT);
     clearList();
-    if (!hits.length) {
+    if (!total) {
       showHint('没有找到相关文章');
       return;
     }
@@ -210,11 +340,12 @@
       var doc = hit.entry.doc;
       var li = document.createElement('li');
       li.className = 'site-search__item';
-      li.id = 'site-search-option-' + idx;
-      li.setAttribute('role', 'option');
-      li.setAttribute('aria-selected', 'false');
+      li.setAttribute('role', 'presentation');
       var link = document.createElement('a');
       link.className = 'site-search__link';
+      link.id = 'site-search-option-' + idx;
+      link.setAttribute('role', 'option');
+      link.setAttribute('aria-selected', 'false');
       link.href = doc.permalink || '#';
       link.tabIndex = -1;
       var title = document.createElement('span');
@@ -229,14 +360,23 @@
       results.appendChild(li);
     });
     showPanel();
+    if (total > hits.length) {
+      setStatus('找到 ' + total + ' 篇相关文章，显示前 ' + hits.length + ' 篇');
+    } else {
+      setStatus('找到 ' + total + ' 篇相关文章');
+    }
   }
 
   function runSearch() {
     var query = input.value.trim();
     if (!query) {
       searchId++;
-      clearList();
-      hidePanel();
+      if (floating) {
+        showHint('输入关键词搜索文章');
+      } else {
+        close();
+        setStatus('');
+      }
       return;
     }
     if (docs) {
@@ -247,17 +387,13 @@
     showHint('搜索中…');
     loadIndex().then(function () {
       if (id !== searchId) return;
-      if (!input.value.trim() || document.activeElement !== input) {
-        hidePanel();
-        return;
-      }
+      if (!input.value.trim()) { close(); return; }
+      if (document.activeElement !== input) { hidePanel(); return; }
       render();
     }).catch(function () {
       if (id !== searchId) return;
-      if (!input.value.trim() || document.activeElement !== input) {
-        hidePanel();
-        return;
-      }
+      if (!input.value.trim()) { close(); return; }
+      if (document.activeElement !== input) { hidePanel(); return; }
       showHint('搜索暂时不可用');
     });
   }
@@ -268,12 +404,7 @@
   }
 
   input.addEventListener('focus', function () {
-    loadIndex().catch(function () {});
-    if (input.value.trim()) {
-      queueSearch();
-    } else {
-      showHint('输入关键词搜索文章');
-    }
+    if (input.value.trim()) queueSearch();
   });
 
   input.addEventListener('click', function () {
@@ -296,26 +427,25 @@
   input.addEventListener('keydown', function (e) {
     if (e.isComposing || e.keyCode === 229) return;
     if (e.key === 'Escape') {
-      if (!panel.hidden) {
+      if (!panel.hidden || floating) {
         e.preventDefault();
-        hidePanel();
+        searchId++;
+        close({ restoreFocus: floating });
       }
       return;
     }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       if (!input.value.trim()) return;
+      e.preventDefault();
       if (panel.hidden) {
-        e.preventDefault();
         if (docs) {
           render();
         } else {
           runSearch();
           return;
         }
-        if (!items.length) return;
       }
       if (!items.length) return;
-      e.preventDefault();
       var next = e.key === 'ArrowDown' ? active + 1 : active - 1;
       if (next < 0) next = items.length - 1;
       if (next >= items.length) next = 0;
@@ -335,21 +465,29 @@
     if (root.contains(e.target)) {
       lastPointerInside = Date.now();
     } else {
-      hidePanel();
+      close();
     }
   });
 
   root.addEventListener('focusout', function (e) {
     if (e.relatedTarget && root.contains(e.relatedTarget)) return;
     if (e.relatedTarget) {
-      hidePanel();
+      close();
       return;
     }
     setTimeout(function () {
       if (root.contains(document.activeElement)) return;
       if (Date.now() - lastPointerInside < 400) return;
-      hidePanel();
+      close();
     }, 0);
+  });
+
+  document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var trigger = e.target && e.target.closest ? e.target.closest('[data-focus-search]') : null;
+    if (!trigger) return;
+    e.preventDefault();
+    openFloating(true);
   });
 
   document.addEventListener('keydown', function (e) {
@@ -357,6 +495,6 @@
     var t = e.target;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
     e.preventDefault();
-    input.focus();
+    openFloating(true);
   });
 })();

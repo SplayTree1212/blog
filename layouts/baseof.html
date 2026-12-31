@@ -13,6 +13,7 @@
 {{- if .IsHome }}
   {{- $bodyClasses = $bodyClasses | append "home" }}
 {{- end }}
+{{- $copyCode := and (eq .Kind "page") (ne .Layout "archives") (ne .Layout "search") (.Param "ShowCodeCopyButtons") }}
 {{- if eq $theme "dark" }}
 <html lang="{{ $lang }}" dir="{{ $dir }}" data-theme="dark">
 {{- else if eq $theme "light" }}
@@ -25,10 +26,10 @@
     {{- partial "head.html" . }}
 </head>
 
-<body{{ with (delimit $bodyClasses " ") }} class="{{ . }}"{{ end }} id="top">
+<body{{ with (delimit $bodyClasses " ") }} class="{{ . }}"{{ end }} id="top" data-copy-code="{{ if $copyCode }}true{{ else }}false{{ end }}" data-copy-label="{{ i18n "code_copy" | default "复制" }}" data-copied-label="{{ i18n "code_copied" | default "已复制" }}" data-copy-aria="复制代码" data-copied-aria="代码已复制">
     <a class="skip-link" href="#main-content">跳到正文</a>
-    {{ partialCached "header.html" . .Page -}}
-    {{- partial "site_search.html" . -}}
+    {{ partial "header.html" . -}}
+    {{- partialCached "site_search.html" . site.Language.Lang -}}
     <main class="main" id="main-content">
         <div class="page-grid">
             <div class="page-main{{ if .IsHome }} home-posts{{ end }}">
@@ -37,7 +38,7 @@
             {{- partialCached "home_sidebar.html" . site.Language.Lang }}
         </div>
     </main>
-    {{ partialCached "footer.html" . .Layout .Kind (.Param "hideFooter") (.Param "ShowCodeCopyButtons") -}}
+    {{ partialCached "footer.html" . .Language.Lang .Layout .Kind (.Param "hideFooter") -}}
 </body>
 
 </html>

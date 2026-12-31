@@ -1,15 +1,17 @@
+{{- /* Rendered via partialCached keyed by language; keep this partial free of page context. */ -}}
 {{- $js := resources.Get "js/inline-search.js" | minify | fingerprint -}}
 <div class="site-search-wrap">
   <div class="site-search" id="site-search" data-index="{{ site.Home.RelPermalink }}index.json" role="search">
     <div class="site-search__field">
       <svg class="site-search__icon" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-      <input class="site-search__input" id="site-search-input" type="search" placeholder="搜索文章..." aria-label="搜索文章" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="site-search-results" aria-haspopup="listbox">
-      <kbd class="site-search__kbd" title="按 / 聚焦搜索">/</kbd>
+      <input class="site-search__input" id="site-search-input" type="search" placeholder="搜索文章..." aria-label="搜索文章" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="site-search-results" aria-haspopup="listbox" enterkeyhint="search">
+      <kbd class="site-search__kbd" title="按 / 聚焦搜索" aria-hidden="true">/</kbd>
     </div>
     <div class="site-search__panel" id="site-search-panel" hidden>
-      <ul class="site-search__results" id="site-search-results" role="listbox" aria-label="搜索结果"></ul>
-      <p class="site-search__hint" id="site-search-hint" role="status" aria-live="polite">输入关键词搜索文章</p>
+      <ul class="site-search__results" id="site-search-results" role="listbox" aria-label="搜索结果" hidden></ul>
+      <p class="site-search__hint" id="site-search-hint" hidden>输入关键词搜索文章</p>
     </div>
+    <span class="sr-only" id="site-search-status" role="status" aria-live="polite"></span>
   </div>
 </div>
 <script defer src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" crossorigin="anonymous"></script>

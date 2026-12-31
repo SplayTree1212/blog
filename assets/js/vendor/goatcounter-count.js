@@ -3,6 +3,14 @@
 ;(function() {
 	'use strict';
 
+	// Local patch: wrap localStorage access so blocked storage (privacy modes,
+	// third-party cookie settings) cannot break counting.
+	var gcStore = {
+		get: function(k) { try { return window.localStorage.getItem(k) } catch (e) { return null } },
+		set: function(k, v) { try { window.localStorage.setItem(k, v) } catch (e) {} },
+		remove: function(k) { try { window.localStorage.removeItem(k) } catch (e) {} },
+	}
+
 	window.goatcounter = window.goatcounter || {}
 
 	// Load settings from data-goatcounter-settings.
@@ -117,7 +125,7 @@
 			return 'localhost'
 		if (!goatcounter.allow_local && location.protocol === 'file:')
 			return 'localfile'
-		if (localStorage && localStorage.getItem('skipgc') === 't')
+		if (gcStore.get('skipgc') === 't')
 			return 'disabled with #toggle-goatcounter'
 		return false
 	}
@@ -236,12 +244,12 @@
 
 	// Make it easy to skip your own views.
 	if (location.hash === '#toggle-goatcounter') {
-		if (localStorage.getItem('skipgc') === 't') {
-			localStorage.removeItem('skipgc', 't')
+		if (gcStore.get('skipgc') === 't') {
+			gcStore.remove('skipgc')
 			alert('GoatCounter tracking is now ENABLED in this browser.')
 		}
 		else {
-			localStorage.setItem('skipgc', 't')
+			gcStore.set('skipgc', 't')
 			alert('GoatCounter tracking is now DISABLED in this browser until ' + location + ' is loaded again.')
 		}
 	}

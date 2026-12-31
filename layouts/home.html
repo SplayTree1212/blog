@@ -1,6 +1,6 @@
 {{- define "main" }}
 {{- $pages := partialCached "templates/_funcs/main-section-pages.html" . site.Language.Lang }}
-{{- $pages = where $pages "Params.hiddenInHomeList" "!=" "true" }}
+{{- $pages = where $pages "Params.hiddenInHomeList" "!=" true }}
 {{- $paginator := .Paginate $pages }}
 <h1 class="sr-only">最新文章</h1>
 {{- range $index, $page := $paginator.Pages }}
@@ -28,12 +28,32 @@
 {{- end }}
 {{- if gt $paginator.TotalPages 1 }}
 <footer class="page-footer">
-  <nav class="pagination">
+  <nav class="pagination" aria-label="分页导航">
     {{- if $paginator.HasPrev }}
-    <a class="prev" href="{{ $paginator.Prev.URL | absURL }}">«&nbsp;{{ i18n "prev_page" }}&nbsp;</a>
+    <a class="prev" href="{{ $paginator.Prev.URL | absURL }}" rel="prev">«&nbsp;{{ i18n "prev_page" }}&nbsp;</a>
     {{- end }}
+    <span class="pagination__pages">
+      {{- $current := $paginator.PageNumber -}}
+      {{- $total := $paginator.TotalPages -}}
+      {{- $shown := 0 -}}
+      {{- range $paginator.Pagers -}}
+        {{- $n := .PageNumber -}}
+        {{- $visible := or (eq $n 1) (eq $n $total) (le (math.Abs (sub $n $current)) 1) -}}
+        {{- if $visible -}}
+          {{- if gt (sub $n $shown) 1 }}
+      <span class="pagination__gap" aria-hidden="true">…</span>
+          {{- end -}}
+          {{- if eq $n $current }}
+      <span class="pagination__current" aria-current="page">{{ $n }}</span>
+          {{- else }}
+      <a class="pagination__page" href="{{ .URL | absURL }}" aria-label="第 {{ $n }} 页">{{ $n }}</a>
+          {{- end -}}
+          {{- $shown = $n -}}
+        {{- end -}}
+      {{- end -}}
+    </span>
     {{- if $paginator.HasNext }}
-    <a class="next" href="{{ $paginator.Next.URL | absURL }}">{{ i18n "next_page" }}&nbsp;»</a>
+    <a class="next" href="{{ $paginator.Next.URL | absURL }}" rel="next">{{ i18n "next_page" }}&nbsp;»</a>
     {{- end }}
   </nav>
 </footer>

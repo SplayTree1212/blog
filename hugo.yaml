@@ -18,6 +18,31 @@ mainsections: ["posts"]
 taxonomies:
   tag: tags
 
+# Header navigation. Identifiers must match page paths so PaperMod's header
+# template can resolve site.GetPage .KeyName.
+menu:
+  main:
+    - identifier: posts
+      name: 文章
+      url: /posts/
+      weight: 10
+    - identifier: archives
+      name: 归档
+      url: /archives/
+      weight: 20
+    - identifier: tags
+      name: 标签
+      url: /tags/
+      weight: 30
+    - identifier: about
+      name: 关于
+      url: /about/
+      weight: 40
+    - identifier: links
+      name: 友链
+      url: /links/
+      weight: 50
+
 pagination:
   pagerSize: 10
 
@@ -42,9 +67,12 @@ languages:
 params:
   env: production
   description: "记录学习、思考与生活。"
+  tagline: "未来怎么样，只有未来知道"
   author: "SplayTree1212"
   startDate: "2026-12-27T00:00:00+08:00"
   defaultTheme: auto
+  # The site always follows the OS color scheme; the header toggle was removed on purpose.
+  disableThemeToggle: true
   ShowReadingTime: true
   ShowWordCount: true
   ShowShareButtons: false
@@ -79,6 +107,8 @@ params:
     disabled: true
 
   # Giscus comments. repoId and categoryId come from https://giscus.app.
+  # mapping stays pathname so the existing hello discussion keeps matching;
+  # published post URLs (slug / file name) must stay stable for the same reason.
   giscus:
     repo: "SplayTree1212/blog"
     repoId: "R_kgDOWjlHGg"
@@ -98,3 +128,5 @@ params:
     favicon16x16: "favicon-16x16.png"
     favicon32x32: "favicon-32x32.png"
     apple_touch_icon: "apple-touch-icon.png"
+    # Light-mode default; extend_head.html updates it to dark when needed.
+    theme_color: "#fbfbfc"
