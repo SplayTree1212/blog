@@ -78,16 +78,19 @@
   var toplink = document.getElementById('top-link');
   if (toplink) {
     var scrollTicking = false;
+    var updateTopLink = function () {
+      var shown = window.scrollY > window.innerHeight;
+      toplink.classList.toggle('hidden', !shown);
+    };
     window.addEventListener('scroll', function () {
       if (scrollTicking) return;
       scrollTicking = true;
       requestAnimationFrame(function () {
-        var threshold = window.innerHeight;
-        var shown = window.scrollY > threshold;
-        toplink.classList.toggle('hidden', !shown);
+        updateTopLink();
         scrollTicking = false;
       });
     }, { passive: true });
+    updateTopLink();
   }
 
   // Copy buttons for fenced code blocks. The button stays in the tab order even
