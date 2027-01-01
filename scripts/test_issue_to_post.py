@@ -105,6 +105,31 @@ class FrontMatterTest(unittest.TestCase):
         )
         self.assertEqual(itp.front_matter_extra_lines("no front matter"), [])
 
+    def test_front_matter_extra_lines_preserves_comments(self):
+        text = (
+            "---\n"
+            "# top note\n"
+            'title: "Hello"\n'
+            "ShowToc: false\n"
+            "# between note\n"
+            "slug: demo # keep\n"
+            "cover:\n"
+            "  image: cover.png\n"
+            "# tail note\n"
+            "---\n"
+        )
+        self.assertEqual(
+            itp.front_matter_extra_lines(text),
+            [
+                "# top note",
+                "ShowToc: false",
+                "# between note",
+                "cover:",
+                "  image: cover.png",
+                "# tail note",
+            ],
+        )
+
     def test_read_base_url_from_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             cfg = Path(tmp) / "hugo.yaml"
@@ -133,6 +158,28 @@ class SlugTest(unittest.TestCase):
         mixed_case = self.posts / "MixedCase.md"
         mixed_case.write_text("---\ntitle: z\n---\n", encoding="utf-8")
         self.assertEqual(itp.slug_in_use(self.posts, "mixedcase", current), mixed_case)
+
+    def test_slug_in_use_handles_yaml_comments_and_quotes(self):
+        current = self.posts / "existing.md"
+        commented = self.posts / "issue-2.md"
+        commented.write_text(
+            "---\ntitle: commented\nslug: commented-slug # keep the URL\n---\n",
+            encoding="utf-8",
+        )
+        quoted = self.posts / "issue-3.md"
+        quoted.write_text(
+            '---\ntitle: quoted\nSlug: "quoted-slug" # note\n---\n',
+            encoding="utf-8",
+        )
+        single = self.posts / "issue-4.md"
+        single.write_text(
+            "---\ntitle: single\nslug: 'single-slug' # note\n---\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(itp.slug_in_use(self.posts, "commented-slug", current), commented)
+        self.assertEqual(itp.slug_in_use(self.posts, "quoted-slug", current), quoted)
+        self.assertEqual(itp.slug_in_use(self.posts, "single-slug", current), single)
+        self.assertIsNone(itp.slug_in_use(self.posts, "commented", current))
 
     def test_new_post_slug_validation_and_conflict(self):
         out = self.posts / "issue-2.md"
@@ -260,7 +307,7 @@ class MainFlowTest(unittest.TestCase):
         self.run_main(event)
         post = self.root / "content" / "posts" / "issue-15.md"
         text = post.read_text(encoding="utf-8")
-        text = text.replace("\n---\n\n", "\nShowToc: false\ncover:\n  image: cover.png\n---\n\n", 1)
+        text = text.replace("\n---\n\n", "\n# manual note\nShowToc: false\ncover:\n  image: cover.png\n---\n\n", 1)
         post.write_text(text, encoding="utf-8")
 
         event2 = self.write_event(15, "Manual Updated", "summary: 新摘要\n\n新正文\n")
@@ -269,6 +316,7 @@ class MainFlowTest(unittest.TestCase):
         self.assertEqual(out["changed"], "true")
         self.assertIn('title: "Manual Updated"', text2)
         self.assertIn('summary: "新摘要"', text2)
+        self.assertIn("# manual note", text2)
         self.assertIn("ShowToc: false", text2)
         self.assertIn("cover:\n  image: cover.png", text2)
         self.assertTrue(text2.endswith("新正文\n"))

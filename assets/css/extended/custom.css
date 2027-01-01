@@ -554,15 +554,16 @@ summary:focus-visible {
 }
 
 /* Plain pre blocks (indented code or fenced blocks without a language) are not
-   wrapped in .highlight, so they need their own dark surface and text color. */
-.md-content > pre {
+   wrapped in .highlight, so they need their own dark surface and text color
+   wherever they appear, including inside blockquotes and list items. */
+.md-content pre:not(.highlight pre) {
     margin-bottom: var(--content-gap);
     background: var(--code-block-bg);
     border: 1px solid var(--code-border);
     border-radius: var(--radius);
 }
 
-.md-content > pre > code {
+.md-content pre:not(.highlight pre) > code {
     color: #e5e7eb;
 }
 
@@ -851,16 +852,21 @@ pre .copy-code.is-copied {
 @media (hover: none), (pointer: coarse) {
     div.highlight .copy-code,
     pre .copy-code {
-        top: 6px;
-        right: 8px;
-        padding: 0.3rem 0.5rem;
+        top: 4px;
+        right: 6px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0;
         opacity: 1;
         pointer-events: auto;
     }
 
     /* 无悬停设备上按钮常显，给代码块顶部留出空带，避免压住首行代码。 */
     .md-content pre code {
-        padding-top: 2.25rem;
+        padding-top: 3.25rem;
     }
 }
 
@@ -1908,6 +1914,33 @@ html.search-floating::after {
         min-height: 44px;
     }
 
+    .side-toc #TableOfContents a {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        padding-top: 5px;
+        padding-bottom: 5px;
+    }
+
+    .side-stats > div {
+        align-items: center;
+    }
+
+    .side-stats dd a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: flex-end;
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .breadcrumbs a {
+        display: inline-flex;
+        align-items: center;
+        min-width: 44px;
+        min-height: 44px;
+    }
+
     .side-links a {
         display: inline-flex;
         align-items: center;
@@ -1968,6 +2001,34 @@ html.search-floating::after {
 
 /* ---------- 打印 ---------- */
 @media print {
+    /* Print is always light, even when the page was viewed in dark mode.
+       Resetting the design tokens keeps titles, metadata, summaries, cards
+       and other components using var(--*) readable on white paper. */
+    :root,
+    :root[data-theme] {
+        color-scheme: light;
+        --theme: #ffffff;
+        --entry: #ffffff;
+        --primary: #111827;
+        --secondary: #5f6673;
+        --tertiary: #d1d5db;
+        --content: #374151;
+        --code-block-bg: #f3f4f6;
+        --code-border: #d1d5db;
+        --code-bg: #f3f4f6;
+        --border: #d1d5db;
+        --accent: #0b7d3e;
+        --accent-strong: #0c5f31;
+        --accent-contrast: #ffffff;
+        --accent-soft: rgba(11, 125, 62, 0.09);
+        --accent-border: rgba(11, 125, 62, 0.32);
+        --selection-bg: transparent;
+        --mark-bg: rgba(11, 125, 62, 0.22);
+        --backdrop: transparent;
+        --shadow-sm: none;
+        --shadow-md: none;
+    }
+
     .header,
     .site-search-wrap,
     html.js .site-search-wrap,
@@ -2057,13 +2118,19 @@ html.search-floating::after {
     }
 
     .md-content .highlight:not(table),
-    .md-content > pre {
+    .md-content pre:not(.highlight pre) {
         background: #f3f4f6 !important;
         border: 1px solid #d1d5db;
     }
 
-    .md-content > pre > code {
+    .md-content pre:not(.highlight pre) > code {
         color: #111827 !important;
+    }
+
+    .post-entry,
+    .md-content a.friend-link {
+        background: #ffffff !important;
+        box-shadow: none;
     }
 
     .md-content .highlight pre,

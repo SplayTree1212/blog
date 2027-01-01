@@ -39,28 +39,93 @@
     return s.toLowerCase();
   }
 
-  // Normalize while mapping every normalized code unit back to its start index
-  // in the original string. NFKC can change length (for example "ﬁ" -> "fi"),
-  // so excerpt slicing must use this map rather than normalized indexes.
+  // Normalize the whole string the same way as normalize() above, while mapping
+  // every normalized code unit back to the start of the original cluster it
+  // came from. Code points that compose or reorder under NFKC (for example a
+  // base letter followed by combining marks) stay in one cluster, so excerpt
+  // slicing and highlighting use the same text that matching searched.
   function normalizeMapped(value) {
     var s = String(value == null ? '' : value);
-    var out = '';
+    var out;
+    try { out = s.normalize('NFKC').toLowerCase(); } catch (e) { out = s.toLowerCase(); }
     var map = [];
-    for (var i = 0; i < s.length; i++) {
-      var code = s.charCodeAt(i);
-      var start = i;
-      var ch = s.charAt(i);
-      if (code >= 0xD800 && code <= 0xDBFF && i + 1 < s.length) {
-        var next = s.charCodeAt(i + 1);
-        if (next >= 0xDC00 && next <= 0xDFFF) {
-          ch = s.slice(i, i + 2);
-          i++;
-        }
+    if (!s) {
+      map.push(0);
+      return { text: out, map: map };
+    }
+
+    function flushCluster(text, start) {
+      if (text.length === 1 && text.charCodeAt(0) < 0x80) {
+        map.push(start);
+        return;
       }
       var n;
-      try { n = ch.normalize('NFKC').toLowerCase(); } catch (e) { n = ch.toLowerCase(); }
+      try { n = text.normalize('NFKC').toLowerCase(); } catch (e) { n = text.toLowerCase(); }
       for (var k = 0; k < n.length; k++) map.push(start);
-      out += n;
+    }
+
+    var cluster = '';
+    var clusterN = '';
+    var clusterStart = 0;
+    var i = 0;
+    while (i < s.length) {
+      var step = 1;
+      var code = s.charCodeAt(i);
+      if (code >= 0xD800 && code <= 0xDBFF && i + 1 < s.length) {
+        var next = s.charCodeAt(i + 1);
+        if (next >= 0xDC00 && next <= 0xDFFF) step = 2;
+      }
+      var cp = s.slice(i, i + step);
+      var cpStart = i;
+      i += step;
+      var cpN;
+      try { cpN = cp.normalize('NFKC'); } catch (e) { cpN = cp; }
+      if (!cluster) {
+        cluster = cp;
+        clusterN = cpN;
+        clusterStart = cpStart;
+        continue;
+      }
+      if (cp.length === 1 && cp.charCodeAt(0) < 0x80 &&
+          cluster.length === 1 && cluster.charCodeAt(0) < 0x80) {
+        map.push(clusterStart);
+        cluster = cp;
+        clusterN = cpN;
+        clusterStart = cpStart;
+        continue;
+      }
+      var joinedN;
+      try { joinedN = (cluster + cp).normalize('NFKC'); } catch (e) { joinedN = clusterN + cpN; }
+      if (joinedN !== clusterN + cpN) {
+        cluster += cp;
+        clusterN = joinedN;
+      } else {
+        flushCluster(cluster, clusterStart);
+        cluster = cp;
+        clusterN = cpN;
+        clusterStart = cpStart;
+      }
+    }
+    if (cluster) flushCluster(cluster, clusterStart);
+    if (map.length !== out.length) {
+      // Defensive fallback for unusual context-sensitive normalization: use
+      // normalized prefix lengths to rebuild a complete original-position map.
+      map = [];
+      var pos = 0;
+      while (pos < s.length && map.length < out.length) {
+        var segStart = pos;
+        var size = 1;
+        var c = s.charCodeAt(pos);
+        if (c >= 0xD800 && c <= 0xDBFF && pos + 1 < s.length) {
+          var c2 = s.charCodeAt(pos + 1);
+          if (c2 >= 0xDC00 && c2 <= 0xDFFF) size = 2;
+        }
+        pos += size;
+        var prefix;
+        try { prefix = s.slice(0, pos).normalize('NFKC').toLowerCase(); } catch (e) { prefix = s.slice(0, pos).toLowerCase(); }
+        while (map.length < prefix.length && map.length < out.length) map.push(segStart);
+      }
+      while (map.length < out.length) map.push(s.length);
     }
     map.push(s.length);
     return { text: out, map: map };
@@ -165,9 +230,26 @@
       if (start == null) start = 0;
     }
     if (start >= text.length) start = 0;
-    var out = text.slice(start, start + 110);
+    if (start > 0) {
+      var startCode = text.charCodeAt(start);
+      var prevCode = text.charCodeAt(start - 1);
+      if (startCode >= 0xDC00 && startCode <= 0xDFFF &&
+          prevCode >= 0xD800 && prevCode <= 0xDBFF) {
+        start--;
+      }
+    }
+    var end = Math.min(text.length, start + 110);
+    if (end < text.length && end > 0) {
+      var endCode = text.charCodeAt(end);
+      var beforeEnd = text.charCodeAt(end - 1);
+      if (endCode >= 0xDC00 && endCode <= 0xDFFF &&
+          beforeEnd >= 0xD800 && beforeEnd <= 0xDBFF) {
+        end--;
+      }
+    }
+    var out = text.slice(start, end);
     if (start > 0) out = '…' + out;
-    if (start + 110 < text.length) out += '…';
+    if (end < text.length) out += '…';
     return out;
   }
 
@@ -283,6 +365,7 @@
     if (skeleton) skeleton.hidden = true;
     if (foot) foot.hidden = true;
     if (countEl) countEl.hidden = true;
+    setStatus('');
   }
 
   function showHint(message) {

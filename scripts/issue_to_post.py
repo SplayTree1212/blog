@@ -133,23 +133,36 @@ def front_matter_extra_lines(text):
     blocks = []
     current_key = None
     current_lines = []
+
+    def flush():
+        nonlocal current_key, current_lines
+        if current_key is not None:
+            while current_lines and not current_lines[-1].strip():
+                current_lines.pop()
+            if current_lines:
+                blocks.append((current_key, current_lines))
+        current_key = None
+        current_lines = []
+
     for line in block.split("\n"):
         match = re.match(r"^([A-Za-z0-9_.-]+):(?:\s|$)", line)
         if match:
-            if current_key is not None:
-                blocks.append((current_key, current_lines))
+            flush()
             current_key = match.group(1).lower()
             current_lines = [line]
+        elif line.startswith("#"):
+            flush()
+            blocks.append((None, [line]))
         elif current_key is not None:
             current_lines.append(line)
-    if current_key is not None:
-        blocks.append((current_key, current_lines))
+        elif line.strip():
+            # Keep stray top-level content instead of dropping it silently.
+            blocks.append((None, [line]))
+    flush()
     out = []
     for key, lines in blocks:
         if key in MANAGED_FRONT_MATTER_KEYS:
             continue
-        while lines and not lines[-1].strip():
-            lines.pop()
         out.extend(lines)
     return out
 
@@ -158,7 +171,7 @@ def front_matter_value(text, key):
     block = front_matter_block(text)
     if not block:
         return ""
-    value_match = re.search(rf"^{re.escape(key)}:\s*(.+?)\s*$", block, flags=re.M)
+    value_match = re.search(rf"^{re.escape(key)}:\s*(.+?)\s*$", block, flags=re.M | re.I)
     if not value_match:
         return ""
     raw = value_match.group(1).strip()
@@ -181,17 +194,18 @@ def front_matter_value(text, key):
 
 
 def slug_in_use(posts_dir, slug, current):
+    target = slug.lower()
     for path in posts_dir.glob("*.md"):
         if path == current or path.name.startswith("_"):
             continue
-        if path.stem.lower() == slug.lower():
+        if path.stem.lower() == target:
             return path
         try:
             text = path.read_text(encoding="utf-8")
         except OSError:
             continue
-        block = front_matter_block(text)
-        if block and re.search(r"^slug:\s*[\"']?" + re.escape(slug) + r"[\"']?\s*$", block, flags=re.M | re.I):
+        existing = front_matter_value(text, "slug").strip()
+        if existing and existing.lower() == target:
             return path
     return None
 
