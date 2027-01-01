@@ -10,6 +10,11 @@
   var results = document.getElementById('site-search-results');
   var hint = document.getElementById('site-search-hint');
   var status = document.getElementById('site-search-status');
+  var kbd = root.querySelector('.site-search__kbd');
+  var clearButton = document.getElementById('site-search-clear');
+  var skeleton = document.getElementById('site-search-skeleton');
+  var foot = document.getElementById('site-search-foot');
+  var countEl = document.getElementById('site-search-count');
   if (!input || !panel || !results || !hint) return;
   var indexUrl = root.getAttribute('data-index') || 'index.json';
 
@@ -66,11 +71,18 @@
     var tagsValue = Array.isArray(doc.tags)
       ? doc.tags.join(' ')
       : String(doc.tags == null ? '' : doc.tags);
+    var tags = Array.isArray(doc.tags)
+      ? doc.tags
+      : (typeof doc.tags === 'string' ? doc.tags.split(/[\s,，、]+/) : []);
+    tags = tags.map(function (tag) {
+      return String(tag == null ? '' : tag).replace(/^#/, '').trim();
+    }).filter(Boolean);
     var content = typeof doc.content === 'string' ? doc.content : String(doc.content == null ? '' : doc.content);
     return {
       doc: doc,
       title: title,
       titleN: normalize(title),
+      tags: tags,
       tagsN: normalize(tagsValue),
       content: content,
       contentN: normalize(content)
@@ -216,6 +228,13 @@
     if (status) status.textContent = message || '';
   }
 
+  function syncInputState() {
+    var hasValue = !!input.value.trim();
+    root.classList.toggle('is-has-value', hasValue);
+    if (clearButton) clearButton.hidden = !hasValue;
+    if (kbd) kbd.hidden = hasValue;
+  }
+
   function scrollOptionIntoView(node) {
     var panelRect = panel.getBoundingClientRect();
     var nodeRect = node.getBoundingClientRect();
@@ -261,15 +280,44 @@
     panel.hidden = true;
     input.setAttribute('aria-expanded', 'false');
     setActive(-1);
+    if (skeleton) skeleton.hidden = true;
+    if (foot) foot.hidden = true;
+    if (countEl) countEl.hidden = true;
   }
 
   function showHint(message) {
     clearList();
     results.hidden = true;
+    if (skeleton) skeleton.hidden = true;
+    if (countEl) countEl.hidden = true;
+    if (foot) foot.hidden = true;
     hint.textContent = message;
     hint.hidden = false;
     showPanel();
     setStatus(message);
+  }
+
+  function showEmpty() {
+    clearList();
+    results.hidden = true;
+    if (skeleton) skeleton.hidden = true;
+    if (countEl) countEl.hidden = true;
+    if (foot) foot.hidden = true;
+    hint.innerHTML = '<strong>没有找到相关文章</strong><span>换一个更短的关键词试试，或只输入其中一个词。</span>';
+    hint.hidden = false;
+    showPanel();
+    setStatus('没有找到相关文章');
+  }
+
+  function showLoading() {
+    clearList();
+    results.hidden = true;
+    hint.hidden = true;
+    if (countEl) countEl.hidden = true;
+    if (foot) foot.hidden = true;
+    if (skeleton) skeleton.hidden = false;
+    showPanel();
+    setStatus('搜索中…');
   }
 
   function openFloating(focusInput) {
@@ -352,8 +400,9 @@
     var total = hits.length;
     hits = hits.slice(0, LIMIT);
     clearList();
+    if (skeleton) skeleton.hidden = true;
     if (!total) {
-      showHint('没有找到相关文章');
+      showEmpty();
       return;
     }
     items = hits;
@@ -371,26 +420,43 @@
       link.setAttribute('aria-selected', 'false');
       link.href = doc.permalink || '#';
       link.tabIndex = -1;
+      var head = document.createElement('span');
+      head.className = 'site-search__head';
       var title = document.createElement('span');
       title.className = 'site-search__title';
       appendHighlighted(title, hit.entry.title, patterns);
+      head.appendChild(title);
+      var tagText = hit.entry.tags.slice(0, 2).map(function (tag) {
+        return '#' + tag;
+      }).join(' ');
+      if (tagText) {
+        var tagEl = document.createElement('span');
+        tagEl.className = 'site-search__tag';
+        tagEl.textContent = tagText;
+        head.appendChild(tagEl);
+      }
       var snippet = document.createElement('span');
       snippet.className = 'site-search__snippet';
       appendHighlighted(snippet, makeExcerpt(hit.entry.content, terms), patterns);
-      link.appendChild(title);
+      link.appendChild(head);
       link.appendChild(snippet);
       li.appendChild(link);
       results.appendChild(li);
     });
     showPanel();
-    if (total > hits.length) {
-      setStatus('找到 ' + total + ' 篇相关文章，显示前 ' + hits.length + ' 篇');
-    } else {
-      setStatus('找到 ' + total + ' 篇相关文章');
+    var label = total > hits.length
+      ? '找到 ' + total + ' 篇相关文章，显示前 ' + hits.length + ' 篇'
+      : '找到 ' + total + ' 篇相关文章';
+    setStatus(label);
+    if (countEl) {
+      countEl.textContent = label;
+      countEl.hidden = false;
     }
+    if (foot) foot.hidden = false;
   }
 
   function runSearch() {
+    syncInputState();
     var query = input.value.trim();
     if (!query) {
       searchId++;
@@ -408,7 +474,7 @@
       return;
     }
     var id = ++searchId;
-    showHint('搜索中…');
+    showLoading();
     loadIndex().then(function () {
       if (id !== searchId) return;
       if (!input.value.trim()) { close(); return; }
@@ -441,12 +507,35 @@
 
   input.addEventListener('compositionend', function () {
     composing = false;
+    syncInputState();
     queueSearch();
   });
 
   input.addEventListener('input', function () {
+    syncInputState();
     if (!composing) queueSearch();
   });
+
+  if (clearButton) {
+    clearButton.addEventListener('click', function (e) {
+      e.preventDefault();
+      input.value = '';
+      syncInputState();
+      searchId++;
+      clearTimeout(debounceId);
+      if (floating) {
+        showHint('输入关键词搜索文章');
+      } else {
+        close();
+        setStatus('');
+      }
+      try {
+        input.focus({ preventScroll: true });
+      } catch (err) {
+        input.focus();
+      }
+    });
+  }
 
   input.addEventListener('keydown', function (e) {
     if (e.isComposing || e.keyCode === 229) return;
@@ -521,4 +610,6 @@
     e.preventDefault();
     openFloating(true);
   });
+
+  syncInputState();
 })();

@@ -1,0 +1,32 @@
+{{- /* Site override of PaperMod taxonomy listing: a full-width row list instead of
+       inline hashtag links, so the count aligns right and each row is a 48px target. */ -}}
+{{- define "main" }}
+
+{{- if .Title }}
+<header class="page-header">
+    <h1>{{ .Title }}</h1>
+    {{- if .Description }}
+    <div class="post-description">
+        {{ .Description }}
+    </div>
+    {{- end }}
+</header>
+{{- end }}
+
+<ul class="tag-list">
+    {{- $type := .Type }}
+    {{- range $key, $value := .Data.Terms.Alphabetical }}
+        {{- $name := .Name }}
+        {{- $count := .Count }}
+        {{- with site.GetPage (printf "/%s/%s" $type $name) }}
+    <li>
+        <a href="{{ .Permalink }}">
+            <span class="tag-list__name"><span class="tag-list__hash" aria-hidden="true">#</span>{{ .LinkTitle }}</span>
+            <span class="tag-list__count">{{ $count }} 篇</span>
+        </a>
+    </li>
+        {{- end }}
+    {{- end }}
+</ul>
+
+{{- end }}{{/* end main */ -}}

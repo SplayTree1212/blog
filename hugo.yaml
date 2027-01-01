@@ -76,6 +76,8 @@ params:
   ShowReadingTime: true
   ShowWordCount: true
   ShowShareButtons: false
+  # Single-author site: keep the author name out of list and post meta.
+  hideAuthor: true
   ShowPostNavLinks: true
   ShowBreadCrumbs: true
   ShowCodeCopyButtons: true

@@ -1,4 +1,6 @@
-{{- /* Rendered via partialCached keyed by language; keep this partial page-independent. */ -}}
+{{- /* Rendered per page (not partialCached) so the sidebar can adapt to the page:
+       article pages get their table of contents and drop site stats; the taxonomy
+       listing drops the tags block; the about page drops the about block. */ -}}
 {{- $posts := partialCached "templates/_funcs/main-section-pages.html" . site.Language.Lang -}}
 {{- $postCount := len $posts -}}
 {{- $tags := slice -}}
@@ -26,7 +28,23 @@
     {{- end -}}
   {{- end -}}
 {{- end -}}
+{{- $isArticle := and .IsPage (eq .Section "posts") -}}
+{{- $toc := "" -}}
+{{- if and $isArticle (.Param "ShowToc") -}}
+  {{- $toc = strings.TrimSpace .TableOfContents -}}
+{{- end -}}
+{{- $showTags := ne .Kind "taxonomy" -}}
+{{- $showStats := not $isArticle -}}
+{{- $aboutPage := site.GetPage "/about" -}}
+{{- $isAboutPage := and $aboutPage (eq .RelPermalink $aboutPage.RelPermalink) -}}
 <aside class="home-sidebar" aria-label="侧边栏">
+  {{- if $toc }}
+  <section class="side-block side-toc">
+    <h2 class="side-title" id="side-toc-title">目录</h2>
+    {{ $toc | safeHTML }}
+  </section>
+  {{- end }}
+  {{- if $showTags }}
   <section class="side-block">
     <div class="side-head">
       <h2 class="side-title">标签</h2>
@@ -42,6 +60,8 @@
     <p class="side-empty">暂无标签</p>
     {{- end }}
   </section>
+  {{- end }}
+  {{- if $showStats }}
   <section class="side-block">
     <h2 class="side-title">统计</h2>
     <dl class="side-stats">
@@ -54,6 +74,8 @@
       {{- with $latest }}<div><dt>最新文章</dt><dd><a href="{{ .RelPermalink }}" title="{{ .Title }}">{{ .Date.Format "2006-01-02" }}</a></dd></div>{{- end }}
     </dl>
   </section>
+  {{- end }}
+  {{- if not $isAboutPage }}
   <section class="side-block side-about">
     <h2 class="side-title">关于</h2>
     <p class="side-tagline">{{ site.Params.tagline | default site.Params.description }}</p>
@@ -64,4 +86,5 @@
       <a href="https://github.com/SplayTree1212" target="_blank" rel="noopener noreferrer">GitHub</a>
     </div>
   </section>
+  {{- end }}
 </aside>

@@ -93,6 +93,79 @@
     updateTopLink();
   }
 
+  // Mark the current top navigation item for assistive technology.
+  var activeMenuItem = document.querySelector('#menu .active');
+  if (activeMenuItem) {
+    var activeMenuLink = activeMenuItem.closest('a');
+    if (activeMenuLink) activeMenuLink.setAttribute('aria-current', 'page');
+  }
+
+  // Article TOC in the sidebar: highlight the section currently in view.
+  var sideToc = document.querySelector('.side-toc');
+  if (sideToc) {
+    var tocNav = sideToc.querySelector('#TableOfContents');
+    if (tocNav && !tocNav.hasAttribute('aria-labelledby') && !tocNav.hasAttribute('aria-label')) {
+      tocNav.setAttribute('aria-labelledby', 'side-toc-title');
+    }
+    var tocLinks = Array.prototype.slice.call(sideToc.querySelectorAll('a[href^="#"]'));
+    var tocEntries = [];
+    tocLinks.forEach(function (link) {
+      var targetId = decodeId((link.getAttribute('href') || '').slice(1));
+      var target = targetId ? document.getElementById(targetId) : null;
+      if (target) tocEntries.push({ link: link, target: target });
+    });
+    if (tocEntries.length) {
+      var tocActive = null;
+      var setTocActive = function (entry) {
+        if (tocActive === entry) return;
+        tocActive = entry;
+        tocEntries.forEach(function (item) {
+          var on = item === entry;
+          item.link.classList.toggle('is-current', on);
+          if (on) item.link.setAttribute('aria-current', 'location');
+          else item.link.removeAttribute('aria-current');
+        });
+      };
+      var updateTocActive = function () {
+        var header = document.querySelector('.header');
+        var offset = (header ? header.getBoundingClientRect().height : 64) + 72;
+        var current = tocEntries[0];
+        var doc = document.documentElement;
+        var atBottom = window.innerHeight + window.scrollY >= doc.scrollHeight - 2;
+        if (atBottom) {
+          current = tocEntries[tocEntries.length - 1];
+        } else {
+          tocEntries.forEach(function (entry) {
+            if (entry.target.getBoundingClientRect().top <= offset) current = entry;
+          });
+        }
+        setTocActive(current);
+      };
+      var tocTicking = false;
+      window.addEventListener('scroll', function () {
+        if (tocTicking) return;
+        tocTicking = true;
+        requestAnimationFrame(function () {
+          updateTocActive();
+          tocTicking = false;
+        });
+      }, { passive: true });
+      window.addEventListener('resize', updateTocActive);
+      tocLinks.forEach(function (link) {
+        link.addEventListener('click', function () {
+          var id = decodeId((link.getAttribute('href') || '').slice(1));
+          for (var i = 0; i < tocEntries.length; i++) {
+            if (tocEntries[i].target.id === id) {
+              setTocActive(tocEntries[i]);
+              break;
+            }
+          }
+        });
+      });
+      updateTocActive();
+    }
+  }
+
   // Copy buttons for fenced code blocks. The button stays in the tab order even
   // while visually hidden, so keyboard users can reach it; CSS reveals it on
   // hover, focus-within and on devices without hover.

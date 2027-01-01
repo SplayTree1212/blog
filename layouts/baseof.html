@@ -13,6 +13,13 @@
 {{- if .IsHome }}
   {{- $bodyClasses = $bodyClasses | append "home" }}
 {{- end }}
+{{- $hasSideToc := false }}
+{{- if and (eq .Kind "page") (eq .Section "posts") }}
+  {{- $hasSideToc = and (.Param "ShowToc") (ne (strings.TrimSpace .TableOfContents) "") }}
+{{- end }}
+{{- if $hasSideToc }}
+  {{- $bodyClasses = $bodyClasses | append "has-side-toc" }}
+{{- end }}
 {{- $copyCode := and (eq .Kind "page") (ne .Layout "archives") (ne .Layout "search") (.Param "ShowCodeCopyButtons") }}
 {{- if eq $theme "dark" }}
 <html lang="{{ $lang }}" dir="{{ $dir }}" data-theme="dark">
@@ -35,7 +42,7 @@
             <div class="page-main{{ if .IsHome }} home-posts{{ end }}">
                 {{- block "main" . }}{{ end }}
             </div>
-            {{- partialCached "home_sidebar.html" . site.Language.Lang }}
+            {{- partial "home_sidebar.html" . }}
         </div>
     </main>
     {{ partialCached "footer.html" . .Language.Lang .Layout .Kind (.Param "hideFooter") -}}
