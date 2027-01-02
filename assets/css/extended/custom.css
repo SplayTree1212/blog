@@ -28,6 +28,9 @@
 
     --accent: #0b7d3e;
     --accent-strong: #0c5f31;
+    --accent-hover: #0b7d3e;
+    --hover: #0b7d3e;
+    --entry-hover: #ffffff;
     --accent-contrast: #ffffff;
     --accent-soft: rgba(11, 125, 62, 0.09);
     --accent-border: rgba(11, 125, 62, 0.32);
@@ -55,13 +58,16 @@
     --scrollbar-thumb: #334155;
     --scrollbar-thumb-hover: #475569;
 
-    --accent: #27c06c;
-    --accent-strong: #47e78f;
+    --accent: #3ddc84;
+    --accent-strong: #6cf2a6;
+    --accent-hover: #b8ffdc;
+    --hover: #ffffff;
+    --entry-hover: #16212e;
     --accent-contrast: #042f17;
-    --accent-soft: rgba(39, 192, 108, 0.1);
-    --accent-border: rgba(39, 192, 108, 0.32);
-    --selection-bg: rgba(39, 192, 108, 0.26);
-    --mark-bg: rgba(39, 192, 108, 0.28);
+    --accent-soft: rgba(61, 220, 132, 0.12);
+    --accent-border: rgba(61, 220, 132, 0.4);
+    --selection-bg: rgba(61, 220, 132, 0.3);
+    --mark-bg: rgba(61, 220, 132, 0.32);
     --backdrop: rgba(2, 6, 23, 0.55);
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
     --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.35), 0 18px 44px -18px rgba(0, 0, 0, 0.6);
@@ -83,13 +89,16 @@
         --scrollbar-thumb: #334155;
         --scrollbar-thumb-hover: #475569;
 
-        --accent: #27c06c;
-        --accent-strong: #47e78f;
+        --accent: #3ddc84;
+        --accent-strong: #6cf2a6;
+        --accent-hover: #b8ffdc;
+        --hover: #ffffff;
+        --entry-hover: #16212e;
         --accent-contrast: #042f17;
-        --accent-soft: rgba(39, 192, 108, 0.1);
-        --accent-border: rgba(39, 192, 108, 0.32);
-        --selection-bg: rgba(39, 192, 108, 0.26);
-        --mark-bg: rgba(39, 192, 108, 0.28);
+        --accent-soft: rgba(61, 220, 132, 0.12);
+        --accent-border: rgba(61, 220, 132, 0.4);
+        --selection-bg: rgba(61, 220, 132, 0.3);
+        --mark-bg: rgba(61, 220, 132, 0.32);
         --backdrop: rgba(2, 6, 23, 0.55);
         --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
         --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.35), 0 18px 44px -18px rgba(0, 0, 0, 0.6);
@@ -251,7 +260,7 @@ summary:focus-visible {
 }
 
 .menu a:hover {
-    color: var(--primary);
+    color: var(--hover);
 }
 
 .menu .active {
@@ -300,6 +309,7 @@ summary:focus-visible {
 
 .post-entry:hover,
 .post-entry:focus-within {
+    background: var(--entry-hover);
     transform: translateY(-2px);
     border-color: var(--accent-border);
     box-shadow: var(--shadow-md);
@@ -353,7 +363,7 @@ summary:focus-visible {
 }
 
 .pagination a:hover {
-    color: var(--primary);
+    color: var(--hover);
 }
 
 .pagination__pages {
@@ -429,7 +439,7 @@ summary:focus-visible {
 }
 
 .breadcrumbs a:hover {
-    color: var(--accent-strong);
+    color: var(--hover);
 }
 
 .post-meta {
@@ -442,7 +452,7 @@ summary:focus-visible {
 }
 
 .post-meta a:hover {
-    color: var(--accent-strong);
+    color: var(--hover);
 }
 
 .post-content {
@@ -520,8 +530,8 @@ summary:focus-visible {
 }
 
 .md-content a:not(.anchor):not(.friend-link):hover {
-    color: var(--accent);
-    text-decoration-color: var(--accent);
+    color: var(--accent-hover);
+    text-decoration-color: var(--accent-hover);
     text-decoration-thickness: 2px;
 }
 
@@ -657,7 +667,7 @@ details.toc {
 }
 
 .post-tags a:hover {
-    color: var(--accent-strong);
+    color: var(--hover);
     background: transparent;
 }
 
@@ -676,7 +686,7 @@ details.toc {
 }
 
 .paginav a:hover {
-    background: var(--entry);
+    background: var(--entry-hover);
     border-color: var(--accent-border);
     transform: translateY(-1px);
 }
@@ -726,11 +736,11 @@ details.toc {
 }
 
 .tag-list a:hover {
-    color: var(--accent-strong);
+    color: var(--hover);
 }
 
 .tag-list a:hover .tag-list__hash {
-    color: var(--accent-strong);
+    color: var(--hover);
 }
 
 .tag-list__count {
@@ -762,8 +772,9 @@ details.toc {
 }
 
 .md-content a.friend-link:hover {
-    color: var(--primary);
+    color: var(--hover);
     text-decoration: none;
+    background: var(--entry-hover);
     border-color: var(--accent-border);
     transform: translateY(-2px);
     box-shadow: var(--shadow-md);
@@ -826,7 +837,7 @@ details.toc {
 }
 
 .footer a:hover {
-    color: var(--accent-strong);
+    color: var(--hover);
 }
 
 .footer-part + .footer-part::before {
@@ -883,7 +894,7 @@ pre .copy-code:focus-visible,
 div.highlight .copy-code.is-copied,
 pre .copy-code.is-copied,
 .code-block-wrap .copy-code.is-copied {
-    color: #47e78f;
+    color: #7ff7b8;
 }
 
 @media (hover: none), (pointer: coarse) {
@@ -962,7 +973,8 @@ pre .copy-code.is-copied,
 
 .top-link:hover,
 .top-link:focus-visible {
-    color: var(--accent-strong);
+    color: var(--hover);
+    background: var(--entry-hover);
     border-color: var(--accent-border);
     box-shadow: var(--shadow-md);
     transform: translateY(-2px);
@@ -1240,7 +1252,7 @@ html.search-floating::after {
 }
 
 .site-search__clear:hover {
-    color: var(--primary);
+    color: var(--hover);
 }
 
 .site-search__clear[hidden] {
@@ -1402,7 +1414,7 @@ html.search-floating::after {
 }
 
 .site-search__link:hover .site-search__tag {
-    color: var(--content);
+    color: var(--hover);
 }
 
 .site-search__link.is-active .site-search__tag {
@@ -1412,7 +1424,7 @@ html.search-floating::after {
 
 .site-search__link:hover .site-search__title,
 .site-search__link:active .site-search__title {
-    color: var(--primary);
+    color: var(--hover);
 }
 
 .site-search__link.is-active .site-search__title {
@@ -1488,6 +1500,7 @@ html.search-floating::after {
 
 .home-posts .post-entry:hover,
 .home-posts .post-entry:focus-within {
+    background: transparent;
     transform: none;
     border-color: var(--border);
     box-shadow: none;
@@ -1504,7 +1517,7 @@ html.search-floating::after {
 
 /* 仅悬停变色；返回首页时链接会保留焦点，键盘焦点用 :focus-visible 轮廓提示。 */
 .home-posts .post-entry:hover .entry-header h2 {
-    color: var(--accent-strong);
+    color: var(--hover);
 }
 
 .home-posts .entry-content {
@@ -1593,7 +1606,7 @@ html.search-floating::after {
 }
 
 .side-toc #TableOfContents a:hover {
-    color: var(--primary);
+    color: var(--hover);
 }
 
 .side-toc #TableOfContents a.is-current {
@@ -1628,7 +1641,7 @@ html.search-floating::after {
 }
 
 .side-more:hover {
-    color: var(--accent-strong);
+    color: var(--hover);
 }
 
 .side-tags {
@@ -1648,7 +1661,7 @@ html.search-floating::after {
 }
 
 .side-tags a:hover {
-    color: var(--accent-strong);
+    color: var(--hover);
 }
 
 .side-tag-count {
@@ -1687,7 +1700,7 @@ html.search-floating::after {
 }
 
 .side-stats dd a:hover {
-    color: var(--accent-strong);
+    color: var(--hover);
 }
 
 .side-tagline {
@@ -1710,7 +1723,7 @@ html.search-floating::after {
 }
 
 .side-links a:hover {
-    color: var(--accent-strong);
+    color: var(--hover);
 }
 
 .side-links a:not(:last-child)::after {
@@ -1785,7 +1798,7 @@ html.search-floating::after {
 }
 
 .not-found__btn:hover {
-    color: var(--primary);
+    color: var(--hover);
 }
 
 .not-found__btn.is-primary {
@@ -1794,7 +1807,7 @@ html.search-floating::after {
 }
 
 .not-found__btn.is-primary:hover {
-    color: var(--accent);
+    color: var(--hover);
 }
 
 .not-found__recent {
@@ -1837,7 +1850,7 @@ html.search-floating::after {
 }
 
 .not-found__recent a:hover {
-    color: var(--accent-strong);
+    color: var(--hover);
 }
 
 .not-found__recent span {
@@ -2045,9 +2058,9 @@ html.search-floating::after {
     left: 0;
     right: 0;
     z-index: 130;
-    height: 2px;
+    height: 3px;
     pointer-events: none;
-    background: transparent;
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
 #reading-progress-bar {
@@ -2055,6 +2068,7 @@ html.search-floating::after {
     width: 100%;
     height: 100%;
     background: var(--accent);
+    box-shadow: 0 0 10px var(--accent);
     transform: scaleX(0);
     transform-origin: 0 50%;
     transition: transform 0.08s linear;
@@ -2118,7 +2132,7 @@ html.search-floating::after {
 }
 
 .related-posts a:hover {
-    color: var(--accent-strong);
+    color: var(--hover);
 }
 
 .related-posts li > span {
@@ -2162,7 +2176,7 @@ html.search-floating::after {
 }
 
 .side-series__list a:hover {
-    color: var(--primary);
+    color: var(--hover);
 }
 
 .side-series__list a.is-current {
@@ -2277,7 +2291,7 @@ html.js .site-search-noscript {
 }
 
 .site-search__history-item:hover {
-    color: var(--accent-strong);
+    color: var(--hover);
 }
 
 .site-search__history-clear {
@@ -2285,7 +2299,7 @@ html.js .site-search-noscript {
 }
 
 .site-search__history-clear:hover {
-    color: var(--primary);
+    color: var(--hover);
 }
 
 /* ---------- 独立搜索页（无 JavaScript 兜底） ---------- */
@@ -2317,7 +2331,7 @@ html.js .search-page__btn {
 }
 
 .search-page__btn:hover {
-    color: var(--accent);
+    color: var(--hover);
 }
 
 .search-page__list {
@@ -2354,7 +2368,7 @@ html.js .search-page__btn {
 }
 
 .search-page__link:hover .search-page__title {
-    color: var(--accent-strong);
+    color: var(--hover);
 }
 
 .search-page__meta {
@@ -2534,7 +2548,7 @@ html.js .search-page__btn {
 }
 
 .comments__retry:hover {
-    color: var(--accent);
+    color: var(--hover);
 }
 
 @media (hover: none), (pointer: coarse), (max-width: 640px) {
@@ -2587,6 +2601,9 @@ html.js .search-page__btn {
         --border: #d1d5db;
         --accent: #0b7d3e;
         --accent-strong: #0c5f31;
+        --accent-hover: #0b7d3e;
+        --hover: #0b7d3e;
+        --entry-hover: #ffffff;
         --accent-contrast: #ffffff;
         --accent-soft: rgba(11, 125, 62, 0.09);
         --accent-border: rgba(11, 125, 62, 0.32);
