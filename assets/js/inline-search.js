@@ -753,11 +753,11 @@
   }
 
   input.addEventListener('focus', function () {
-    if (input.value.trim()) queueSearch();
+    if (input.value.trim() || hasFilters()) queueSearch();
   });
 
   input.addEventListener('click', function () {
-    if (input.value.trim() && panel.hidden) queueSearch();
+    if ((input.value.trim() || hasFilters()) && panel.hidden) queueSearch();
   });
 
   input.addEventListener('compositionstart', function () {
@@ -782,10 +782,10 @@
       syncInputState();
       searchId++;
       clearTimeout(debounceId);
-      if (floating) {
-        showHistoryHint();
-      } else if (hasFilters() && docs) {
+      if (hasFilters() && docs) {
         render();
+      } else if (floating) {
+        showHistoryHint();
       } else {
         close();
         setStatus('');
@@ -800,12 +800,12 @@
 
   if (tagSelect) {
     tagSelect.addEventListener('change', function () {
-      if (input.value.trim() || hasFilters()) runSearch();
+      runSearch();
     });
   }
   if (yearSelect) {
     yearSelect.addEventListener('change', function () {
-      if (input.value.trim() || hasFilters()) runSearch();
+      runSearch();
     });
   }
 
