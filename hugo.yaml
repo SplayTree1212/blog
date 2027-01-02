@@ -46,12 +46,20 @@ menu:
 pagination:
   pagerSize: 10
 
-# JSON output on the home page is the search index used by PaperMod.
+# JSON output on the home page is the search index used by PaperMod; llms is
+# PaperMod's built-in llms.txt template for AI crawlers.
 outputs:
   home:
     - HTML
     - RSS
     - JSON
+    - llms
+outputFormats:
+  llms:
+    mediaType: text/plain
+    baseName: llms
+    isPlainText: true
+    notAlternative: true
 
 markup:
   highlight:
@@ -69,7 +77,10 @@ params:
   description: "记录学习、思考与生活。"
   tagline: "未来怎么样，只有未来知道"
   author: "SplayTree1212"
+  github: "https://github.com/SplayTree1212"
   startDate: "2026-12-27T00:00:00+08:00"
+  # Default social share image (static/og-default.png) and RSS image.
+  images: ["og-default.png"]
   defaultTheme: auto
   # The site always follows the OS color scheme; the header toggle was removed on purpose.
   disableThemeToggle: true
@@ -90,10 +101,11 @@ params:
     text: "Co-created with DeepSeek"
 
   # Search index generation for the custom inline search (assets/js/inline-search.js).
-  # fields and contentLength are consumed by the theme's index.json template.
+  # fields and contentLength are consumed by layouts/index.json; contentLength 0
+  # indexes the full plain-text content so long posts stay searchable.
   search:
     fields: ["title", "tags", "content"]
-    contentLength: 5000
+    contentLength: 0
 
   friendLinks:
     - name: "江有汜"

@@ -15,8 +15,9 @@ existing slug even if the issue header asks for a different one, because
 giscus comments match discussions by pathname. The generated front matter uses
 single-line JSON strings so the standard library can read it back; avoid
 rewriting it into YAML block scalars by hand. Other manually added front matter
-keys are preserved across issue updates. --check-slug re-checks the existing
-post after a rebase before the workflow pushes.
+keys are preserved across issue updates. Generated posts carry an issue: <number>
+front matter marker so a renamed post is still found on later edits; --check-slug
+re-checks the existing post after a rebase before the workflow pushes.
 """
 import html
 import json
@@ -29,7 +30,7 @@ from pathlib import Path
 TZ = timezone(timedelta(hours=8))
 DEFAULT_BASE_URL = "https://splaytree1212.github.io/blog/"
 SLUG_RE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
-MANAGED_FRONT_MATTER_KEYS = {"title", "date", "draft", "summary", "slug", "tags"}
+MANAGED_FRONT_MATTER_KEYS = {"title", "date", "draft", "summary", "slug", "tags", "issue"}
 
 
 def set_output(**kwargs):
@@ -251,13 +252,37 @@ def load_issue(event_path):
     return issue
 
 
+def find_post_for_issue(posts_dir, number):
+    """Locate the post generated for an issue.
+
+    New posts carry an ``issue: <number>`` front matter marker, so a post that
+    was renamed by hand is still found and updated instead of being duplicated.
+    The legacy ``issue-<number>.md`` filename remains as a fallback.
+    """
+    legacy = posts_dir / f"issue-{number}.md"
+    if legacy.exists():
+        return legacy
+    marker = str(number)
+    for path in sorted(posts_dir.glob("*.md")):
+        if path.name.startswith("_"):
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        if front_matter_value(text, "issue").strip() == marker:
+            return path
+    return None
+
+
 def verify_existing_slug(issue):
     """Confirm the post for an issue still has a unique slug; returns an exit code."""
     number = issue["number"]
     posts_dir = Path("content/posts")
-    out_path = posts_dir / f"issue-{number}.md"
-    if not out_path.exists():
-        print(f"::error::Issue #{number}: {out_path} is missing; cannot verify its slug.")
+    out_path = find_post_for_issue(posts_dir, number)
+    if out_path is None:
+        expected = posts_dir / f"issue-{number}.md"
+        print(f"::error::Issue #{number}: post file for this issue is missing (expected {expected}); cannot verify its slug.")
         return 1
     old = out_path.read_text(encoding="utf-8")
     existing = front_matter_value(old, "slug").strip()
@@ -291,9 +316,10 @@ def main(argv=None):
     meta, body_md = parse_body(issue.get("body") or "")
 
     posts_dir = Path("content/posts")
-    out_path = posts_dir / f"issue-{number}.md"
     posts_dir.mkdir(parents=True, exist_ok=True)
-    is_new = not out_path.exists()
+    found_path = find_post_for_issue(posts_dir, number)
+    out_path = found_path if found_path is not None else posts_dir / f"issue-{number}.md"
+    is_new = found_path is None
     old = out_path.read_text(encoding="utf-8") if not is_new else None
 
     slug = choose_slug(meta, old, number, posts_dir, out_path)
@@ -313,6 +339,7 @@ def main(argv=None):
         f"title: {yq(title)}",
         f"date: {date}",
         "draft: false",
+        f"issue: {number}",
     ]
     if summary:
         front.append(f"summary: {yq(summary)}")

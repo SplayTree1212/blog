@@ -1,6 +1,6 @@
 {{- /* Rendered per page (not partialCached) so the sidebar can adapt to the page:
-       article pages get their table of contents and drop site stats; the taxonomy
-       listing drops the tags block; the about page drops the about block. */ -}}
+       article pages get their table of contents, series list and drop site stats;
+       the taxonomy listing drops the tags block; the about page drops the about block. */ -}}
 {{- $posts := partialCached "templates/_funcs/main-section-pages.html" . site.Language.Lang -}}
 {{- $postCount := len $posts -}}
 {{- $tags := slice -}}
@@ -33,10 +33,16 @@
 {{- if and $isArticle (.Param "ShowToc") -}}
   {{- $toc = strings.TrimSpace .TableOfContents -}}
 {{- end -}}
+{{- $seriesName := .Param "series" -}}
+{{- $seriesPages := slice -}}
+{{- if and $isArticle $seriesName -}}
+  {{- $seriesPages = sort (where $posts "Params.series" $seriesName) "Date" "asc" -}}
+{{- end -}}
 {{- $showTags := ne .Kind "taxonomy" -}}
 {{- $showStats := not $isArticle -}}
 {{- $aboutPage := site.GetPage "/about" -}}
 {{- $isAboutPage := and $aboutPage (eq .RelPermalink $aboutPage.RelPermalink) -}}
+{{- $github := site.Params.github | default "https://github.com/SplayTree1212" -}}
 <aside class="home-sidebar" aria-label="侧边栏">
   {{- if $toc }}
   <section class="side-block side-toc">
@@ -44,11 +50,23 @@
     {{ $toc | safeHTML }}
   </section>
   {{- end }}
+  {{- if gt (len $seriesPages) 1 }}
+  <section class="side-block side-series">
+    <h2 class="side-title">系列：{{ $seriesName }}</h2>
+    <ol class="side-series__list">
+      {{- range $seriesPages }}
+      <li>
+        <a href="{{ .RelPermalink }}"{{ if eq .RelPermalink $.RelPermalink }} class="is-current" aria-current="page"{{ end }}>{{ .Title }}</a>
+      </li>
+      {{- end }}
+    </ol>
+  </section>
+  {{- end }}
   {{- if $showTags }}
   <section class="side-block">
     <div class="side-head">
       <h2 class="side-title">标签</h2>
-      <a class="side-more" href="{{ "tags/" | relLangURL }}">全部 {{ $tagTotal }}</a>
+      <a class="side-more" href="{{ "tags/" | relLangURL }}" aria-label="查看全部 {{ $tagTotal }} 个标签">全部 {{ $tagTotal }}</a>
     </div>
     {{- with $tags }}
     <div class="side-tags">
@@ -83,7 +101,7 @@
       <a href="{{ "about/" | relLangURL }}">关于</a>
       <a href="{{ "links/" | relLangURL }}">友链</a>
       <a href="{{ "index.xml" | relLangURL }}">RSS</a>
-      <a href="https://github.com/SplayTree1212" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href="{{ $github }}" target="_blank" rel="noopener noreferrer">GitHub</a>
     </div>
   </section>
   {{- end }}

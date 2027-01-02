@@ -326,6 +326,27 @@ class MainFlowTest(unittest.TestCase):
         out3 = self.run_main(event2)
         self.assertEqual(out3["changed"], "false")
 
+    def test_renamed_post_is_updated_instead_of_duplicated(self):
+        event = self.write_event(21, "Renamed", "slug: renamed-post\n\n正文\n")
+        out = self.run_main(event)
+        post = self.root / "content" / "posts" / "issue-21.md"
+        self.assertEqual(out["is_new"], "true")
+        self.assertIn("issue: 21", post.read_text(encoding="utf-8"))
+
+        renamed = self.root / "content" / "posts" / "renamed-post.md"
+        post.rename(renamed)
+        event2 = self.write_event(21, "Renamed Updated", "slug: renamed-post\n\n更新后的正文\n")
+        out2 = self.run_main(event2)
+        self.assertEqual(out2["is_new"], "false")
+        self.assertEqual(out2["changed"], "true")
+        self.assertEqual(out2["file"], str(Path("content/posts/renamed-post.md")))
+        self.assertFalse((self.root / "content" / "posts" / "issue-21.md").exists())
+        text = renamed.read_text(encoding="utf-8")
+        self.assertIn('title: "Renamed Updated"', text)
+        self.assertIn("更新后的正文", text)
+        self.assertIn('slug: "renamed-post"', text)
+        self.assertEqual(itp.verify_existing_slug(itp.load_issue(event2)), 0)
+
     def test_check_slug_after_rebase(self):
         event = self.write_event(16, "Slug", "slug: frozen-slug\n\n正文\n")
         self.run_main(event)

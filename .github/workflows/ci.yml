@@ -23,8 +23,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      HUGO_VERSION: "0.173.1"
-      HUGO_SHA256: "0cc7262712d5e0da6a391c2d50d5aad54c49a7a42cb5e26c34a0ff7621eb3ab7"
       HUGO_ENVIRONMENT: production
       TZ: Asia/Shanghai
     steps:
@@ -35,11 +33,15 @@ jobs:
           persist-credentials: false
       - name: Setup Hugo
         uses: ./.github/actions/setup-hugo
-        with:
-          version: ${{ env.HUGO_VERSION }}
-          sha256: ${{ env.HUGO_SHA256 }}
-      - name: Run issue_to_post tests
+      - name: Check JavaScript syntax
+        run: |
+          for f in assets/js/*.js assets/js/vendor/*.js; do
+            node --check "$f"
+          done
+      - name: Run Python tests
         run: python3 -m unittest discover -s scripts -p "test_*.py" -v
       - name: Build with Hugo
         run: |
-          hugo --gc --minify --panicOnWarning --baseURL "https://splaytree1212.github.io/blog/" --destination "$RUNNER_TEMP/public"
+          hugo --gc --minify --panicOnWarning --destination "$RUNNER_TEMP/public"
+      - name: Check built site
+        run: python3 scripts/check_site.py "$RUNNER_TEMP/public"

@@ -1,0 +1,82 @@
+{{- /* Site override of PaperMod head. Changes from the theme version:
+       1. The synthetic 404 page gets a Chinese title, no canonical link and
+          noindex, nofollow instead of the theme's indexable "404 Page not found".
+       2. Theme-theme toggle scripts and the built-in search page bundle are
+          omitted because the site follows the system theme (extend_head.html)
+          and uses its own inline search.
+       3. Adds the SVG favicon and web manifest.
+       Re-sync with themes/PaperMod/layouts/_partials/head.html when updating the theme. */ -}}
+{{- $is404 := eq .Kind "404" -}}
+{{- $noindex := or $is404 (.Params.robotsNoIndex | default false) -}}
+{{- $prod := or hugo.IsProduction (eq site.Params.env "production") -}}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{{- if and $prod (not $noindex) }}
+<meta name="robots" content="index, follow">
+{{- else }}
+<meta name="robots" content="noindex, nofollow">
+{{- end }}
+
+{{- /* Title */}}
+<title>{{ if .IsHome }}{{ else }}{{ if $is404 }}页面不存在 | {{ else }}{{ if .Title }}{{ .Title }} | {{ end }}{{ end }}{{ end }}{{ site.Title }}</title>
+
+{{- /* Meta */}}
+<meta name="description" content="{{- if $is404 -}}页面不存在或已被移除。{{- else -}}{{- with .Description }}{{ . }}{{- else }}{{- if or .IsPage .IsSection}}
+    {{- .Summary | default (printf "%s - %s" .Title  site.Title) }}{{- else }}
+    {{- with site.Params.description }}{{ . }}{{- end }}{{- end }}{{- end -}}{{- end -}}">
+<meta name="author" content="{{ (partial "author.html" . ) }}">
+{{- if not $is404 }}
+<link rel="canonical" href="{{ if .Params.canonicalURL -}} {{ trim .Params.canonicalURL " " }} {{- else -}} {{ .Permalink }} {{- end }}">
+{{- end }}
+{{- if site.Params.analytics.google.SiteVerificationTag }}
+<meta name="google-site-verification" content="{{ site.Params.analytics.google.SiteVerificationTag }}">
+{{- end }}
+{{- if site.Params.analytics.yandex.SiteVerificationTag }}
+<meta name="yandex-verification" content="{{ site.Params.analytics.yandex.SiteVerificationTag }}">
+{{- end }}
+{{- if site.Params.analytics.bing.SiteVerificationTag }}
+<meta name="msvalidate.01" content="{{ site.Params.analytics.bing.SiteVerificationTag }}">
+{{- end }}
+{{- if site.Params.analytics.naver.SiteVerificationTag }}
+<meta name="naver-site-verification" content="{{ site.Params.analytics.naver.SiteVerificationTag }}">
+{{- end }}
+
+{{- /* Styles */}}
+{{- /* bundled once per language, identical for every page */}}
+{{- partialCached "templates/stylesheet.html" . site.Language.Lang }}
+
+{{- /* Favicons and web manifest */}}
+<link rel="icon" href="{{ site.Params.assets.favicon | default "favicon.ico" | absURL }}">
+<link rel="icon" type="image/svg+xml" href="{{ "favicon.svg" | absURL }}">
+<link rel="icon" type="image/png" sizes="16x16" href="{{ site.Params.assets.favicon16x16 | default "favicon-16x16.png" | absURL }}">
+<link rel="icon" type="image/png" sizes="32x32" href="{{ site.Params.assets.favicon32x32 | default "favicon-32x32.png" | absURL }}">
+<link rel="apple-touch-icon" href="{{ site.Params.assets.apple_touch_icon | default "apple-touch-icon.png" | absURL }}">
+<link rel="manifest" href="{{ "site.webmanifest" | absURL }}">
+<meta name="theme-color" content="{{ site.Params.assets.theme_color | default "#fbfbfc" }}">
+
+{{- /* RSS */}}
+{{ range .AlternativeOutputFormats -}}
+<link rel="{{ .Rel }}" type="{{ .MediaType.Type | html }}" href="{{ .Permalink | safeURL }}" title="{{ .Name }}">
+{{ end -}}
+{{- range .AllTranslations -}}
+<link rel="alternate" hreflang="{{ .Lang }}" href="{{ .Permalink }}">
+{{ end -}}
+
+<noscript>
+    <style>
+        #theme-toggle,
+        .top-link {
+            display: none;
+        }
+    </style>
+</noscript>
+
+{{- partial "extend_head.html" . -}}
+
+{{- /* Misc */}}
+{{- if and $prod (not $is404) }}
+{{- partial "google_analytics.html" . }}
+{{- partial "templates/opengraph.html" . }}
+{{- partial "templates/twitter_cards.html" . }}
+{{- partial "templates/schema_json.html" . }}
+{{- end -}}

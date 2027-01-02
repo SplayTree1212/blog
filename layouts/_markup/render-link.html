@@ -1,0 +1,10 @@
+{{- /* Link render hook: external http(s) links open in a new tab with
+       rel="noopener noreferrer"; internal links keep default behavior. */ -}}
+{{- $dest := .Destination -}}
+{{- $scheme := (urls.Parse $dest).Scheme -}}
+{{- $external := and (or (eq $scheme "http") (eq $scheme "https")) (not (hasPrefix $dest site.BaseURL)) -}}
+{{- if $external -}}
+<a href="{{ $dest | safeURL }}" target="_blank" rel="noopener noreferrer" class="external-link"{{ with .Title }} title="{{ . }}"{{ end }}>{{ .Text | safeHTML }}</a>
+{{- else -}}
+<a href="{{ $dest | safeURL }}"{{ with .Title }} title="{{ . }}"{{ end }}>{{ .Text | safeHTML }}</a>
+{{- end -}}

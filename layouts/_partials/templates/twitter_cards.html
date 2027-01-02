@@ -1,0 +1,33 @@
+{{- /* Site override of PaperMod Twitter cards: shares the default site image
+       fallback used by the Open Graph partial. */ -}}
+{{- $images := slice -}}
+{{- if .Params.cover.image -}}
+  {{- if (ne .Params.cover.relative true) -}}
+    {{- $images = $images | append (.Params.cover.image | absURL) -}}
+  {{- else -}}
+    {{- $images = $images | append ((path.Join .RelPermalink .Params.cover.image) | absURL) -}}
+  {{- end -}}
+{{- else -}}
+  {{- with partial "_funcs/get-page-images" . -}}
+    {{- range . | first 1 }}{{ $images = $images | append .Permalink }}{{ end -}}
+  {{- end -}}
+  {{- if not $images -}}
+    {{- with site.Params.images -}}
+      {{- with index . 0 }}{{ $images = $images | append (absURL .) }}{{ end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- with index $images 0 }}
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="{{ . }}">
+{{- else }}
+<meta name="twitter:card" content="summary">
+{{- end }}
+
+{{- with or .Title site.Title site.Params.title | plainify }}
+<meta name="twitter:title" content="{{ . }}">
+{{- end }}
+
+{{- with or .Description .Summary site.Params.description | plainify | htmlUnescape }}
+<meta name="twitter:description" content="{{ trim . "\n\r\t " }}">
+{{- end }}

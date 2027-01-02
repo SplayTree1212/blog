@@ -15,8 +15,13 @@
   var skeleton = document.getElementById('site-search-skeleton');
   var foot = document.getElementById('site-search-foot');
   var countEl = document.getElementById('site-search-count');
+  var filters = document.getElementById('site-search-filters');
+  var tagSelect = document.getElementById('site-search-tag');
+  var yearSelect = document.getElementById('site-search-year');
   if (!input || !panel || !results || !hint) return;
   var indexUrl = root.getAttribute('data-index') || 'index.json';
+  var HISTORY_KEY = 'site-search-history';
+  var HISTORY_LIMIT = 5;
 
   var docs = null;
   var prepared = null;
@@ -30,8 +35,40 @@
   var floating = false;
   var returnFocus = null;
   var spacer = null;
+  var inertNodes = [];
+  var prevOverflow = '';
+  var prevPaddingRight = '';
+  var historyItems = loadHistory();
   var LIMIT = 8;
   var LOAD_TIMEOUT = 8000;
+
+  function loadHistory() {
+    try {
+      var raw = localStorage.getItem(HISTORY_KEY);
+      if (!raw) return [];
+      var parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter(function (item) {
+        return typeof item === 'string' && item;
+      }).slice(0, HISTORY_LIMIT);
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveHistory(query) {
+    query = String(query == null ? '' : query).trim();
+    if (!query) return;
+    historyItems = historyItems.filter(function (item) { return item !== query; });
+    historyItems.unshift(query);
+    historyItems = historyItems.slice(0, HISTORY_LIMIT);
+    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(historyItems)); } catch (e) {}
+  }
+
+  function clearHistory() {
+    historyItems = [];
+    try { localStorage.removeItem(HISTORY_KEY); } catch (e) {}
+  }
 
   function normalize(value) {
     var s = String(value == null ? '' : value);
@@ -149,6 +186,7 @@
       titleN: normalize(title),
       tags: tags,
       tagsN: normalize(tagsValue),
+      year: doc.year == null ? '' : String(doc.year).trim(),
       content: content,
       contentN: normalize(content)
     };
@@ -183,6 +221,56 @@
     });
   }
 
+  function setupFilters() {
+    var tagSet = Object.create(null);
+    var yearSet = Object.create(null);
+    (prepared || []).forEach(function (entry) {
+      entry.tags.forEach(function (tag) { tagSet[tag] = true; });
+      if (entry.year) yearSet[entry.year] = true;
+    });
+    if (tagSelect) {
+      var selectedTag = tagSelect.value;
+      while (tagSelect.options.length > 1) tagSelect.remove(1);
+      Object.keys(tagSet).sort(function (a, b) { return a.localeCompare(b, 'zh-CN'); }).forEach(function (tag) {
+        var opt = document.createElement('option');
+        opt.value = tag;
+        opt.textContent = tag;
+        tagSelect.appendChild(opt);
+      });
+      tagSelect.value = tagSet[selectedTag] ? selectedTag : '';
+    }
+    if (yearSelect) {
+      var selectedYear = yearSelect.value;
+      while (yearSelect.options.length > 1) yearSelect.remove(1);
+      Object.keys(yearSet).sort(function (a, b) { return b.localeCompare(a); }).forEach(function (year) {
+        var opt = document.createElement('option');
+        opt.value = year;
+        opt.textContent = year + ' 年';
+        yearSelect.appendChild(opt);
+      });
+      yearSelect.value = yearSet[selectedYear] ? selectedYear : '';
+    }
+    if (filters) filters.hidden = !(tagSelect && tagSelect.options.length > 1) && !(yearSelect && yearSelect.options.length > 1);
+  }
+
+  function currentFilters() {
+    return {
+      tag: tagSelect ? tagSelect.value : '',
+      year: yearSelect ? yearSelect.value : ''
+    };
+  }
+
+  function hasFilters() {
+    var f = currentFilters();
+    return !!(f.tag || f.year);
+  }
+
+  function matchesFilters(entry, f) {
+    if (f.tag && entry.tags.indexOf(f.tag) === -1) return false;
+    if (f.year && entry.year !== f.year) return false;
+    return true;
+  }
+
   function loadIndex() {
     if (docs) return Promise.resolve(docs);
     if (!loadPromise) {
@@ -190,6 +278,7 @@
         .then(function (json) {
           docs = Array.isArray(json) ? json : [];
           prepared = prepareDocs(docs);
+          setupFilters();
           return docs;
         })
         .catch(function (err) {
@@ -202,6 +291,7 @@
 
   function scoreDoc(entry, terms, phrase) {
     var score = 0;
+    if (!terms.length) return 1;
     for (var i = 0; i < terms.length; i++) {
       var term = terms[i];
       var found = false;
@@ -386,10 +476,51 @@
     if (skeleton) skeleton.hidden = true;
     if (countEl) countEl.hidden = true;
     if (foot) foot.hidden = true;
-    hint.innerHTML = '<strong>没有找到相关文章</strong><span>换一个更短的关键词试试，或只输入其中一个词。</span>';
+    hint.innerHTML = hasFilters()
+      ? '<strong>当前没有匹配的文章</strong><span>换一个更短的关键词，或清空标签、年份筛选再试。</span>'
+      : '<strong>没有找到相关文章</strong><span>换一个更短的关键词试试，或只输入其中一个词。</span>';
     hint.hidden = false;
     showPanel();
     setStatus('没有找到相关文章');
+  }
+
+  function showHistoryHint() {
+    clearList();
+    results.hidden = true;
+    if (skeleton) skeleton.hidden = true;
+    if (countEl) countEl.hidden = true;
+    if (foot) foot.hidden = true;
+    hint.textContent = '';
+    var line = document.createElement('p');
+    line.className = 'site-search__hint-line';
+    line.textContent = '输入关键词搜索文章';
+    hint.appendChild(line);
+    if (historyItems.length) {
+      var box = document.createElement('div');
+      box.className = 'site-search__history';
+      var label = document.createElement('span');
+      label.className = 'site-search__history-label';
+      label.textContent = '最近搜索';
+      box.appendChild(label);
+      historyItems.forEach(function (query) {
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'site-search__history-item';
+        button.setAttribute('data-search-history', query);
+        button.textContent = query;
+        box.appendChild(button);
+      });
+      var clearBtn = document.createElement('button');
+      clearBtn.type = 'button';
+      clearBtn.className = 'site-search__history-clear';
+      clearBtn.setAttribute('data-search-history-clear', '');
+      clearBtn.textContent = '清除';
+      box.appendChild(clearBtn);
+      hint.appendChild(box);
+    }
+    hint.hidden = false;
+    showPanel();
+    setStatus('输入关键词搜索文章');
   }
 
   function showLoading() {
@@ -401,6 +532,45 @@
     if (skeleton) skeleton.hidden = false;
     showPanel();
     setStatus('搜索中…');
+  }
+
+  function lockBackground() {
+    inertNodes = [];
+    var children = document.body.children;
+    for (var i = 0; i < children.length; i++) {
+      var node = children[i];
+      if (node === wrap || node === spacer) continue;
+      if (!node.hasAttribute('inert')) {
+        node.setAttribute('inert', '');
+        inertNodes.push(node);
+      }
+    }
+    var rootEl = document.documentElement;
+    prevOverflow = rootEl.style.overflow;
+    prevPaddingRight = document.body.style.paddingRight;
+    var gap = window.innerWidth - rootEl.clientWidth;
+    rootEl.style.overflow = 'hidden';
+    if (gap > 0) document.body.style.paddingRight = gap + 'px';
+  }
+
+  function unlockBackground() {
+    inertNodes.forEach(function (node) { node.removeAttribute('inert'); });
+    inertNodes = [];
+    document.documentElement.style.overflow = prevOverflow;
+    document.body.style.paddingRight = prevPaddingRight;
+  }
+
+  function getFocusable() {
+    var nodes = wrap.querySelectorAll('input, button, select, a[href], [tabindex]');
+    var out = [];
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (el.disabled || el.hidden) continue;
+      if (el.getAttribute('tabindex') === '-1') continue;
+      if (!el.getClientRects().length) continue;
+      out.push(el);
+    }
+    return out;
   }
 
   function openFloating(focusInput) {
@@ -420,6 +590,7 @@
       wrap.parentNode.insertBefore(spacer, wrap);
       wrap.classList.add('is-floating');
       document.documentElement.classList.add('search-floating');
+      lockBackground();
       floating = true;
     }
     if (focusInput) {
@@ -431,8 +602,10 @@
     }
     if (input.value.trim()) {
       queueSearch();
+    } else if (hasFilters() && docs) {
+      render();
     } else {
-      showHint('输入关键词搜索文章');
+      showHistoryHint();
     }
   }
 
@@ -446,6 +619,7 @@
     if (spacer && spacer.parentNode) spacer.parentNode.removeChild(spacer);
     spacer = null;
     floating = false;
+    unlockBackground();
     var previous = returnFocus;
     returnFocus = null;
     if (options && options.restoreFocus) {
@@ -467,15 +641,17 @@
 
   function render() {
     var query = input.value.trim();
-    if (!query || !docs) return;
+    if ((!query && !hasFilters()) || !docs) return;
     if (!canDisplayPanel()) { hidePanel(); return; }
     var rawTerms = query.split(/\s+/).filter(Boolean);
     var terms = rawTerms.map(normalize).filter(Boolean);
-    if (!terms.length) { close(); return; }
+    if (!terms.length && !hasFilters()) { close(); return; }
     var phrase = terms.join(' ');
     var patterns = buildPatterns(terms);
+    var activeFilters = currentFilters();
     var hits = [];
     for (var i = 0; i < prepared.length; i++) {
+      if (!matchesFilters(prepared[i], activeFilters)) continue;
       var s = scoreDoc(prepared[i], terms, phrase);
       if (s > 0) hits.push({ entry: prepared[i], score: s });
     }
@@ -541,10 +717,10 @@
   function runSearch() {
     syncInputState();
     var query = input.value.trim();
-    if (!query) {
+    if (!query && !hasFilters()) {
       searchId++;
       if (floating) {
-        showHint('输入关键词搜索文章');
+        showHistoryHint();
       } else {
         close();
         setStatus('');
@@ -560,13 +736,13 @@
     showLoading();
     loadIndex().then(function () {
       if (id !== searchId) return;
-      if (!input.value.trim()) { close(); return; }
-      if (document.activeElement !== input) { hidePanel(); return; }
+      if (!input.value.trim() && !hasFilters()) { close(); return; }
+      if (!canDisplayPanel()) { hidePanel(); return; }
       render();
     }).catch(function () {
       if (id !== searchId) return;
-      if (!input.value.trim()) { close(); return; }
-      if (document.activeElement !== input) { hidePanel(); return; }
+      if (!input.value.trim() && !hasFilters()) { close(); return; }
+      if (!canDisplayPanel()) { hidePanel(); return; }
       showHint('搜索暂时不可用');
     });
   }
@@ -607,7 +783,9 @@
       searchId++;
       clearTimeout(debounceId);
       if (floating) {
-        showHint('输入关键词搜索文章');
+        showHistoryHint();
+      } else if (hasFilters() && docs) {
+        render();
       } else {
         close();
         setStatus('');
@@ -620,6 +798,49 @@
     });
   }
 
+  if (tagSelect) {
+    tagSelect.addEventListener('change', function () {
+      if (input.value.trim() || hasFilters()) runSearch();
+    });
+  }
+  if (yearSelect) {
+    yearSelect.addEventListener('change', function () {
+      if (input.value.trim() || hasFilters()) runSearch();
+    });
+  }
+
+  hint.addEventListener('click', function (e) {
+    var item = e.target && e.target.closest ? e.target.closest('[data-search-history]') : null;
+    if (item) {
+      e.preventDefault();
+      input.value = item.getAttribute('data-search-history') || '';
+      syncInputState();
+      queueSearch();
+      try {
+        input.focus({ preventScroll: true });
+      } catch (err) {
+        input.focus();
+      }
+      return;
+    }
+    var clearItem = e.target && e.target.closest ? e.target.closest('[data-search-history-clear]') : null;
+    if (clearItem) {
+      e.preventDefault();
+      clearHistory();
+      showHistoryHint();
+      try {
+        input.focus({ preventScroll: true });
+      } catch (err) {
+        input.focus();
+      }
+    }
+  });
+
+  results.addEventListener('click', function (e) {
+    var link = e.target && e.target.closest ? e.target.closest('a.site-search__link') : null;
+    if (link) saveHistory(input.value.trim());
+  });
+
   input.addEventListener('keydown', function (e) {
     if (e.isComposing || e.keyCode === 229) return;
     if (e.key === 'Escape') {
@@ -631,7 +852,7 @@
       return;
     }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      if (!input.value.trim()) return;
+      if (!input.value.trim() && !hasFilters()) return;
       e.preventDefault();
       if (panel.hidden) {
         if (docs) {
@@ -652,6 +873,7 @@
       var target = active >= 0 ? items[active] : items[0];
       if (target && target.entry.doc.permalink) {
         e.preventDefault();
+        saveHistory(input.value.trim());
         window.location.href = target.entry.doc.permalink;
       }
     }
@@ -687,6 +909,39 @@
   });
 
   document.addEventListener('keydown', function (e) {
+    if (floating && e.key === 'Tab') {
+      var focusables = getFocusable();
+      if (!focusables.length) {
+        e.preventDefault();
+        input.focus();
+        return;
+      }
+      var first = focusables[0];
+      var last = focusables[focusables.length - 1];
+      var current = document.activeElement;
+      if (e.shiftKey) {
+        if (current === first || !wrap.contains(current)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (current === last || !wrap.contains(current)) {
+        e.preventDefault();
+        first.focus();
+      }
+      return;
+    }
+    if (floating && e.key === 'Escape' && !e.defaultPrevented) {
+      e.preventDefault();
+      searchId++;
+      close({ restoreFocus: true });
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === 'k' || e.key === 'K')) {
+      if (e.defaultPrevented || e.isComposing) return;
+      e.preventDefault();
+      openFloating(true);
+      return;
+    }
     if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || e.isComposing || e.repeat) return;
     var t = e.target;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;

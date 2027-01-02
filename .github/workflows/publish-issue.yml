@@ -25,8 +25,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      HUGO_VERSION: "0.173.1"
-      HUGO_SHA256: "0cc7262712d5e0da6a391c2d50d5aad54c49a7a42cb5e26c34a0ff7621eb3ab7"
       TZ: Asia/Shanghai
     steps:
       - name: Checkout
@@ -36,9 +34,6 @@ jobs:
           submodules: recursive
       - name: Setup Hugo
         uses: ./.github/actions/setup-hugo
-        with:
-          version: ${{ env.HUGO_VERSION }}
-          sha256: ${{ env.HUGO_SHA256 }}
       - name: Build post from issue
         id: build
         env:
@@ -46,10 +41,13 @@ jobs:
         run: |
           python3 scripts/issue_to_post.py "$EVENT_PATH"
       - name: Validate site build
+        id: validate
         if: steps.build.outputs.changed == 'true'
         run: |
           hugo --panicOnWarning --gc --destination "$RUNNER_TEMP/hugo-check"
+          python3 scripts/check_site.py "$RUNNER_TEMP/hugo-check" --site-url "https://splaytree1212.github.io/blog/"
       - name: Commit and push
+        id: commit
         if: steps.build.outputs.changed == 'true'
         env:
           GIT_AUTHOR_NAME: SplayTree1212
@@ -69,6 +67,7 @@ jobs:
               if [ "$(git rev-parse HEAD)" != "$validated_head" ]; then
                 echo "origin/main advanced; re-validating the rebased commit"
                 hugo --panicOnWarning --gc --destination "$RUNNER_TEMP/hugo-check-rebased-$attempt"
+                python3 scripts/check_site.py "$RUNNER_TEMP/hugo-check-rebased-$attempt" --site-url "https://splaytree1212.github.io/blog/"
                 python3 scripts/issue_to_post.py --check-slug "$EVENT_PATH"
                 validated_head=$(git rev-parse HEAD)
               fi
@@ -84,13 +83,13 @@ jobs:
             sleep 3
           done
       - name: Trigger Pages deployment
-        if: steps.build.outputs.changed == 'true'
+        if: steps.build.outputs.changed == 'true' && steps.commit.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh workflow run deploy.yml --repo "$GITHUB_REPOSITORY" --ref main
       - name: Comment and close issue on first publish
-        if: steps.build.outputs.is_new == 'true'
+        if: steps.build.outputs.is_new == 'true' && steps.commit.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
@@ -98,3 +97,10 @@ jobs:
         run: |
           gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body "已发布：$POST_URL（构建和部署通常需要 1 到 2 分钟）"
           gh issue close "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY"
+      - name: Comment on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body "本次发布未完成：构建校验、slug 冲突检查或推送步骤失败，文章没有上线。请查看 Actions 运行日志定位问题，修正后重新编辑 Issue 或调整标签即可重试。"

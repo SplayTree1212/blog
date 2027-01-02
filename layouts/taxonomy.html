@@ -1,5 +1,7 @@
 {{- /* Site override of PaperMod taxonomy listing: a full-width row list instead of
-       inline hashtag links, so the count aligns right and each row is a 48px target. */ -}}
+       inline hashtag links, so the count aligns right and each row is a 48px target.
+       Uses the term's own .Page instead of rebuilding a path with site.GetPage,
+       so tag names containing uppercase letters, spaces or symbols still resolve. */ -}}
 {{- define "main" }}
 
 {{- if .Title }}
@@ -14,11 +16,9 @@
 {{- end }}
 
 <ul class="tag-list">
-    {{- $type := .Type }}
     {{- range $key, $value := .Data.Terms.Alphabetical }}
-        {{- $name := .Name }}
         {{- $count := .Count }}
-        {{- with site.GetPage (printf "/%s/%s" $type $name) }}
+        {{- with .Page }}
     <li>
         <a href="{{ .Permalink }}">
             <span class="tag-list__name"><span class="tag-list__hash" aria-hidden="true">#</span>{{ .LinkTitle }}</span>

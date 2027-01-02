@@ -1,0 +1,57 @@
+name: PR preview build
+
+on:
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HUGO_ENVIRONMENT: production
+      TZ: Asia/Shanghai
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Setup Hugo
+        uses: ./.github/actions/setup-hugo
+      - name: Build preview including drafts
+        run: |
+          hugo -D --gc --minify --panicOnWarning --baseURL "http://localhost:8000/" --destination "$RUNNER_TEMP/preview"
+      - name: Check built site
+        run: python3 scripts/check_site.py "$RUNNER_TEMP/preview" --site-url "http://localhost:8000/"
+      - name: Upload preview artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview-site
+          path: ${{ runner.temp }}/preview
+          retention-days: 7
+      - name: Write preview instructions
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          ### 预览说明
+
+          下载本任务的 `preview-site` artifact 并解压后，在解压目录执行：
+
+          ```
+          python3 -m http.server 8000
+          ```
+
+          然后访问 http://localhost:8000/ 。GitHub Pages 不支持为每个 PR 自动生成线上预览地址，因此使用构建产物预览。
+          EOF

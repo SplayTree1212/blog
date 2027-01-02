@@ -1,0 +1,15 @@
+{{- /* Site override of PaperMod toc.html. Both the narrow-screen collapsed TOC
+       and the wide-screen sidebar TOC now come from Hugo's .TableOfContents, so
+       headings always match. The inline copy uses a different id to avoid two
+       id="TableOfContents" elements on the same page. */ -}}
+{{- $toc := strings.TrimSpace .TableOfContents -}}
+{{- if $toc -}}
+<details class="toc" {{- if (.Param "TocOpen") }} open{{ end }}>
+    <summary accesskey="c" title="(Alt + C)">
+        <span class="title">{{- i18n "toc" | default "目录" }}</span>
+    </summary>
+    <div class="inner">
+        {{- $toc | replaceRE `id="TableOfContents"` `id="inline-toc"` | safeHTML -}}
+    </div>
+</details>
+{{- end -}}

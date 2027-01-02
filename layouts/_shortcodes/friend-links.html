@@ -4,13 +4,13 @@
   {{- range $links -}}
   {{- $url := .url | default "" -}}
   {{- if not (findRE `^https?://` $url 1) -}}
-    {{- warnf "friend-links: skipping %q because its URL must start with http:// or https://" .name -}}
+    {{- errorf "friend-links: invalid URL %q for %q; the URL must start with http:// or https://" $url .name -}}
     {{- continue -}}
   {{- end -}}
   <a class="friend-link" href="{{ $url }}" target="_blank" rel="noopener noreferrer">
     <span class="friend-link__head">
       <span class="friend-link__name">{{ .name }}</span>
-      <svg class="friend-link__arrow" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
+      <svg class="friend-link__arrow" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
     </span>
     <span class="friend-link__url">{{ $url | replaceRE "^https?://" "" | replaceRE "/$" "" }}</span>
     {{- with .description }}

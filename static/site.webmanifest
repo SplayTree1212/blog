@@ -1,0 +1,14 @@
+{
+  "name": "SplayTree1212",
+  "short_name": "SplayTree1212",
+  "description": "记录学习、思考与生活。",
+  "start_url": "/blog/",
+  "scope": "/blog/",
+  "display": "standalone",
+  "background_color": "#fbfbfc",
+  "theme_color": "#0b7d3e",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

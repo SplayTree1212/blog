@@ -1,0 +1,36 @@
+{{- define "main" }}
+{{- $pages := partialCached "templates/_funcs/main-section-pages.html" . site.Language.Lang -}}
+{{- $pages = where $pages "Params.hiddenInHomeList" "!=" true -}}
+{{- $pages = sort $pages "Date" "desc" -}}
+<header class="page-header">
+    <h1>{{ .Title }}</h1>
+    {{- if .Content }}
+    <div class="post-description search-page__intro">{{ .Content }}</div>
+    {{- end }}
+</header>
+<p class="search-page__actions">
+    <button type="button" class="search-page__btn" data-focus-search>打开搜索框</button>
+</p>
+{{- if $pages }}
+<ul class="search-page__list">
+    {{- range $pages }}
+    <li class="search-page__item">
+        <a class="search-page__link" href="{{ .RelPermalink }}">
+            <span class="search-page__title">{{ .Title }}</span>
+            <span class="search-page__meta">
+                <time datetime="{{ .Date.Format "2006-01-02T15:04:05-07:00" }}">{{ .Date.Format "2006-01-02" }}</time>
+                {{- range first 2 (.GetTerms "tags") }}
+                <span class="search-page__tag">#{{ .LinkTitle }}</span>
+                {{- end }}
+            </span>
+            {{- if .Summary }}
+            <span class="search-page__summary">{{ .Summary | plainify | htmlUnescape }}</span>
+            {{- end }}
+        </a>
+    </li>
+    {{- end }}
+</ul>
+{{- else }}
+<p class="home-empty">还没有文章。</p>
+{{- end }}
+{{- end }}

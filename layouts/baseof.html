@@ -14,7 +14,8 @@
   {{- $bodyClasses = $bodyClasses | append "home" }}
 {{- end }}
 {{- $hasSideToc := false }}
-{{- if and (eq .Kind "page") (eq .Section "posts") }}
+{{- $isPost := and (eq .Kind "page") (eq .Section "posts") }}
+{{- if $isPost }}
   {{- $hasSideToc = and (.Param "ShowToc") (ne (strings.TrimSpace .TableOfContents) "") }}
 {{- end }}
 {{- if $hasSideToc }}
@@ -37,6 +38,9 @@
     <a class="skip-link" href="#main-content">跳到正文</a>
     {{ partial "header.html" . -}}
     {{- partialCached "site_search.html" . site.Language.Lang -}}
+    {{- if $isPost }}
+    <div class="reading-progress" aria-hidden="true"><span id="reading-progress-bar"></span></div>
+    {{- end }}
     <main class="main" id="main-content">
         <div class="page-grid">
             <div class="page-main{{ if .IsHome }} home-posts{{ end }}">

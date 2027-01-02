@@ -10,6 +10,7 @@
   var pollTimer = 0;
   var started = false;
   var fallback = null;
+  var retryButton = null;
 
   function currentTheme() {
     return root.dataset.theme === 'dark' ? 'dark' : 'light';
@@ -19,18 +20,41 @@
     holder.classList.add('is-unavailable');
     if (fallback && fallback.parentNode === holder) {
       fallback.textContent = message;
+      if (retryButton && retryButton.parentNode !== holder) holder.appendChild(retryButton);
       return;
     }
     fallback = document.createElement('p');
     fallback.className = 'comments__fallback';
     fallback.textContent = message;
     holder.appendChild(fallback);
+    if (!retryButton) {
+      retryButton = document.createElement('button');
+      retryButton.type = 'button';
+      retryButton.className = 'comments__retry';
+      retryButton.textContent = '重新加载评论';
+      retryButton.addEventListener('click', retryLoad);
+    }
+    holder.appendChild(retryButton);
   }
 
   function clearFallback() {
     holder.classList.remove('is-unavailable');
     if (fallback && fallback.parentNode) fallback.parentNode.removeChild(fallback);
+    if (retryButton && retryButton.parentNode) retryButton.parentNode.removeChild(retryButton);
     fallback = null;
+  }
+
+  function retryLoad() {
+    clearInterval(pollTimer);
+    var existingScript = holder.querySelector('script');
+    if (existingScript) existingScript.parentNode.removeChild(existingScript);
+    var existingFrame = holder.querySelector('iframe.giscus-frame');
+    if (existingFrame) existingFrame.parentNode.removeChild(existingFrame);
+    frame = null;
+    applied = null;
+    started = false;
+    clearFallback();
+    load();
   }
 
   function send() {

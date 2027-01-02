@@ -166,6 +166,114 @@
     }
   }
 
+  // Reading progress bar on article pages.
+  var progressBar = document.getElementById('reading-progress-bar');
+  if (progressBar) {
+    var progressTicking = false;
+    var updateProgress = function () {
+      var doc = document.documentElement;
+      var max = doc.scrollHeight - window.innerHeight;
+      var ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      progressBar.style.transform = 'scaleX(' + ratio.toFixed(4) + ')';
+    };
+    window.addEventListener('scroll', function () {
+      if (progressTicking) return;
+      progressTicking = true;
+      requestAnimationFrame(function () {
+        updateProgress();
+        progressTicking = false;
+      });
+    }, { passive: true });
+    window.addEventListener('resize', updateProgress);
+    updateProgress();
+  }
+
+  // Click / keyboard image lightbox for article images.
+  (function () {
+    var content = document.querySelector('.md-content');
+    if (!content) return;
+    var images = content.querySelectorAll('img');
+    if (!images.length) return;
+    var overlay = null;
+    var overlayImg = null;
+    var overlayCaption = null;
+    var closeButton = null;
+    var lastFocus = null;
+    var previousOverflow = '';
+
+    function ensureOverlay() {
+      if (overlay) return;
+      overlay = document.createElement('div');
+      overlay.className = 'lightbox';
+      overlay.hidden = true;
+      overlay.setAttribute('role', 'dialog');
+      overlay.setAttribute('aria-modal', 'true');
+      overlay.setAttribute('aria-label', '图片预览');
+      closeButton = document.createElement('button');
+      closeButton.type = 'button';
+      closeButton.className = 'lightbox__close';
+      closeButton.setAttribute('aria-label', '关闭图片预览');
+      closeButton.textContent = '关闭';
+      overlayImg = document.createElement('img');
+      overlayImg.className = 'lightbox__image';
+      overlayCaption = document.createElement('p');
+      overlayCaption.className = 'lightbox__caption';
+      overlay.appendChild(closeButton);
+      overlay.appendChild(overlayImg);
+      overlay.appendChild(overlayCaption);
+      document.body.appendChild(overlay);
+      closeButton.addEventListener('click', close);
+      overlay.addEventListener('click', function (e) {
+        if (e.target === overlay) close();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !overlay.hidden) {
+          e.preventDefault();
+          close();
+        }
+      });
+    }
+
+    function open(image) {
+      ensureOverlay();
+      lastFocus = document.activeElement;
+      overlayImg.src = image.currentSrc || image.src;
+      overlayImg.alt = image.alt || '';
+      var caption = image.alt || image.title || '';
+      overlayCaption.textContent = caption;
+      overlayCaption.hidden = !caption;
+      previousOverflow = document.documentElement.style.overflow;
+      document.documentElement.style.overflow = 'hidden';
+      overlay.hidden = false;
+      closeButton.focus();
+    }
+
+    function close() {
+      if (!overlay || overlay.hidden) return;
+      overlay.hidden = true;
+      overlayImg.removeAttribute('src');
+      document.documentElement.style.overflow = previousOverflow;
+      if (lastFocus && typeof lastFocus.focus === 'function') {
+        try { lastFocus.focus({ preventScroll: true }); } catch (e) { lastFocus.focus(); }
+      }
+      lastFocus = null;
+    }
+
+    images.forEach(function (image) {
+      if (image.closest('a')) return;
+      image.tabIndex = 0;
+      image.setAttribute('role', 'button');
+      image.setAttribute('aria-label', (image.alt ? image.alt + '，' : '') + '查看大图');
+      image.addEventListener('click', function () { open(image); });
+      image.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          open(image);
+        }
+      });
+    });
+  })();
+
   // Copy buttons for fenced code blocks. The button stays in the tab order even
   // while visually hidden, so keyboard users can reach it; CSS reveals it on
   // hover, focus-within and on devices without hover.
@@ -210,14 +318,55 @@
     var table = codeblock.closest('table.lntable');
     // Chroma line-number tables put line numbers in the first code cell.
     if (table && cell && cell === table.querySelector('td')) return;
-    var host = codeblock.closest('.highlight') || codeblock.parentNode;
+    var highlight = codeblock.closest('.highlight');
+    var host = highlight;
+    if (!host) {
+      var pre = codeblock.parentNode;
+      if (pre && pre.tagName === 'PRE' && pre.parentNode) {
+        var wrapper = document.createElement('div');
+        wrapper.className = 'code-block-wrap';
+        pre.parentNode.insertBefore(wrapper, pre);
+        wrapper.appendChild(pre);
+        host = wrapper;
+      } else {
+        host = pre && pre.parentNode ? pre.parentNode : pre;
+      }
+    }
     if (!host || host.querySelector('.copy-code')) return;
+
+    var langMatch = codeblock.className.match(/(?:^|\s)language-([a-z0-9+#-]+)/i);
+    var lang = langMatch ? langMatch[1].toLowerCase() : '';
+    if (lang && lang !== 'plaintext' && lang !== 'text' && !host.querySelector('.code-lang')) {
+      host.classList.add('has-lang');
+      var langLabel = document.createElement('span');
+      langLabel.className = 'code-lang';
+      langLabel.setAttribute('aria-hidden', 'true');
+      langLabel.textContent = lang;
+      host.appendChild(langLabel);
+    }
+
+    var lineCount = codeblock.textContent.replace(/\n$/, '').split('\n').length;
+    if (lineCount > 24 && !table) {
+      host.classList.add('is-collapsible', 'is-collapsed');
+      var toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'code-toggle';
+      toggle.textContent = '展开代码';
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.addEventListener('click', function () {
+        var collapsed = host.classList.toggle('is-collapsed');
+        toggle.textContent = collapsed ? '展开代码' : '收起代码';
+        toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      });
+      host.appendChild(toggle);
+    }
 
     var copybutton = document.createElement('button');
     copybutton.type = 'button';
     copybutton.className = 'copy-code';
     copybutton.textContent = labels.copy;
     copybutton.setAttribute('aria-label', labels.copyAria);
+    copybutton.title = labels.copyAria;
 
     var resetTimer = 0;
     function setState(text, aria, copied) {

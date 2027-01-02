@@ -1,14 +1,15 @@
 {{- /* Site override of PaperMod breadcrumbs. The home label is "首页" for consistency
-       with the rest of the site, and there is no trailing chevron after the last ancestor. */ -}}
+       with the rest of the site, there is no trailing chevron after the last ancestor,
+       and decorative chevrons are hidden from assistive technology. */ -}}
 {{- if (.Param "ShowBreadCrumbs") -}}
-<nav class="breadcrumbs" role="navigation" aria-label="Breadcrumb">
+<nav class="breadcrumbs" role="navigation" aria-label="面包屑导航">
     {{- $ancestors := .Ancestors.Reverse -}}
     {{- range $i, $bc := $ancestors }}
         {{- if eq $i 0 }}
     <a href="{{ $bc.RelPermalink }}">首页</a>
         {{- else }}
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-        stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right">
+        stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right" aria-hidden="true" focusable="false">
         <polyline points="9 18 15 12 9 6"></polyline>
     </svg>
     <a href="{{ $bc.RelPermalink }}">{{ $bc.Title }}</a>

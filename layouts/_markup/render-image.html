@@ -1,0 +1,19 @@
+{{- /* Image render hook: lazy loading, async decoding, intrinsic size when the
+       image is a page resource, and a figure/caption when a title is provided. */ -}}
+{{- $src := .Destination -}}
+{{- $alt := .Text -}}
+{{- $img := false -}}
+{{- if .Page -}}
+  {{- with .Page.Resources.Get .Destination -}}{{- $img = . -}}{{- end -}}
+{{- end -}}
+{{- if $img -}}
+  {{- $src = $img.RelPermalink -}}
+{{- end -}}
+{{- if .Title -}}
+<figure class="image-figure">
+  <img src="{{ $src | safeURL }}" alt="{{ $alt }}" loading="lazy" decoding="async" title="{{ .Title }}"{{ with $img }}{{ if eq .ResourceType "image" }}{{ with .Width }} width="{{ . }}"{{ end }}{{ with .Height }} height="{{ . }}"{{ end }}{{ end }}{{ end }}>
+  <figcaption>{{ .Title }}</figcaption>
+</figure>
+{{- else -}}
+<img src="{{ $src | safeURL }}" alt="{{ $alt }}" loading="lazy" decoding="async"{{ with $img }}{{ if eq .ResourceType "image" }}{{ with .Width }} width="{{ . }}"{{ end }}{{ with .Height }} height="{{ . }}"{{ end }}{{ end }}{{ end }}>
+{{- end -}}

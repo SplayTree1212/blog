@@ -1,0 +1,31 @@
+{{- /* Related posts by shared tags, rendered through PaperMod's extend hook. */ -}}
+{{- if and (eq .Kind "page") (eq .Section "posts") -}}
+{{- $page := . -}}
+{{- $tags := .GetTerms "tags" -}}
+{{- if $tags -}}
+  {{- $candidates := slice -}}
+  {{- range $tags -}}
+    {{- $candidates = $candidates | union .Pages -}}
+  {{- end -}}
+  {{- $related := slice -}}
+  {{- range $candidates -}}
+    {{- if and (eq .Section "posts") (ne .RelPermalink $page.RelPermalink) -}}
+      {{- $related = $related | append . -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $related = sort $related "Date" "desc" -}}
+  {{- with first 3 $related }}
+<section class="related-posts" aria-labelledby="related-posts-title">
+    <h2 id="related-posts-title">相关文章</h2>
+    <ul>
+        {{- range . }}
+        <li>
+            <a href="{{ .RelPermalink }}">{{ .Title }}</a>
+            <span>{{ .Date.Format "2006-01-02" }}</span>
+        </li>
+        {{- end }}
+    </ul>
+</section>
+  {{- end -}}
+{{- end -}}
+{{- end -}}
